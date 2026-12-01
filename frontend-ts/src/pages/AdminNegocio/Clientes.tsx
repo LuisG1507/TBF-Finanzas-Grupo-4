@@ -73,6 +73,7 @@ export function Clientes() {
       dia_corte: Number(datos.get('dia_corte')),
       hora_corte: datos.get('hora_corte') || '00:00',
       dia_pago: Number(datos.get('dia_pago')),
+      vigente_desde: datos.get('vigente_desde') || null,
     }
     void accion.ejecutar(async () => {
       if (clienteCondicion) {
@@ -228,7 +229,7 @@ export function Clientes() {
       {modalAbierto && (
         <Modal
           titulo={clienteCondicion ? 'Cambiar condiciones' : 'Nuevo cliente'}
-          descripcion="Sus condiciones de crédito se aplican a las compras que haga desde hoy."
+          descripcion="Sus condiciones de crédito se aplican a las compras que haga desde la fecha de vigencia."
           onCerrar={cerrarModal}
           ancho={700}
         >
@@ -328,10 +329,30 @@ export function Clientes() {
               </div>
             </div>
 
-            {clienteCondicion && <p className={formulario.seccionDescripcion}>Los cambios rigen desde {formatearFecha(hoyLima())}.</p>}
-            <Campo etiqueta="Hora de cierre" ayuda="Hora de Lima. Las compras después de esta hora pasan al mes siguiente." htmlFor="hora_corte">
-              <input id="hora_corte" name="hora_corte" type="time" className="campo-entrada" defaultValue={actual?.hora_corte.slice(0, 5) ?? '00:00'} />
-            </Campo>
+            <div className={formulario.rejilla2}>
+              <Campo etiqueta="Hora de cierre" ayuda="Hora de Lima. Las compras después de esta hora pasan al mes siguiente." htmlFor="hora_corte">
+                <input id="hora_corte" name="hora_corte" type="time" className="campo-entrada" defaultValue={actual?.hora_corte.slice(0, 5) ?? '00:00'} />
+              </Campo>
+              <Campo
+                etiqueta="Vigente desde"
+                ayuda={clienteCondicion
+                  ? 'Desde qué día rigen estos cambios. No puede ser antes de la condición actual ni una fecha futura.'
+                  : 'Desde qué día rigen estas condiciones. Usa una fecha pasada si el cliente ya compraba antes de entrar al sistema.'}
+                obligatorio
+                htmlFor="vigente_desde"
+              >
+                <input
+                  id="vigente_desde"
+                  name="vigente_desde"
+                  type="date"
+                  className="campo-entrada"
+                  defaultValue={hoyLima()}
+                  min={actual?.vigente_desde}
+                  max={hoyLima()}
+                  required
+                />
+              </Campo>
+            </div>
             <div className={formulario.acciones}>
               <Boton variante="secundario" onClick={cerrarModal}>
                 Cancelar

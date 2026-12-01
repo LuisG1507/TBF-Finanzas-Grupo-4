@@ -65,9 +65,12 @@ Desde la raíz del repositorio, ejecuta las pruebas de integración. Cada una le
 .venv\Scripts\python.exe -m datos_prueba.pruebas_http.bloque_a
 .venv\Scripts\python.exe -m datos_prueba.pruebas_http.frontend_real
 .venv\Scripts\python.exe -m datos_prueba.pruebas_http.flujo_pagos_navegador
+.venv\Scripts\python.exe -m datos_prueba.pruebas_http.flujo_demo
 ```
 
 El flujo de pagos en Chrome cobra una deuda vencida con mora: comprueba los días de atraso, el rechazo del pago incompleto, el excedente devuelto, lo que queda guardado (pago, estado y bitácora), lo que ve el cliente antes y después, y el menú en el teléfono.
+
+El flujo de demostración usa como tasa compensatoria una TEB de 1.6 %. Recorre la compra en cuotas con gracia, el estado de cuenta, el pago con mora y la vista de la clienta, y compara cada cifra con la fórmula del curso calculada por separado. El guion para presentarlo en la aplicación está en `datos_prueba/GUION_DEMO.md`.
 
 El flujo completo aplica las migraciones desde cero y recorre los tres roles. Incluye la compra del 15 de setiembre, el corte del 20, el cronograma francés, el pago puntual, el pago tardío y la consulta del titular.
 
@@ -75,6 +78,12 @@ Con la API local levantada, también puedes contrastar los 29 ejercicios de clas
 
 ```powershell
 .venv\Scripts\python.exe datos_prueba\verificar_casos.py
+```
+
+Los ejercicios de práctica propios (conversión de tasas, TIR y cronograma francés de bonos) se verifican igual, con `--archivo casos_practica.json`.
+
+```powershell
+.venv\Scripts\python.exe datos_prueba\verificar_casos.py --archivo casos_practica.json
 ```
 
 Desde `frontend-ts`, comprueba la compilación y el análisis de código con `npm run build` y `npm run lint`.
