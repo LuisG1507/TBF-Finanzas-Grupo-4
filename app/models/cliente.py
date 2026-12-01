@@ -60,6 +60,9 @@ class CondicionCredito(Base):
     dia_pago: Mapped[int] = mapped_column(Integer)
     vigente_desde: Mapped[date] = mapped_column(Date)
     vigente_hasta: Mapped[date | None] = mapped_column(Date)
+    condiciones_aceptadas_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    datos_autorizados_en: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    version_texto: Mapped[str | None] = mapped_column(String(30))
 
     cliente: Mapped["Cliente"] = relationship(back_populates="condiciones_credito")
     moneda: Mapped["Moneda"] = relationship(back_populates="condiciones_credito")

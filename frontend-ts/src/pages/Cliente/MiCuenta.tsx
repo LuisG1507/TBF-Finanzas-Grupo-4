@@ -6,6 +6,7 @@ import { TablaCronograma } from '../../components/negocio/TablaCronograma'
 import { TarjetasEstadosCuenta } from '../../components/negocio/TarjetasEstadosCuenta'
 import { Campo } from '../../components/ui/Campo'
 import { Boton } from '../../components/ui/Boton'
+import { Aviso } from '../../components/ui/Aviso'
 import { EstadoConsulta } from '../../components/ui/EstadoConsulta'
 import { Insignia } from '../../components/ui/Insignia'
 import { FilaDato, ListaDatos } from '../../components/ui/ListaDatos'
@@ -20,6 +21,7 @@ import { formatearFecha, formatearMonto, formatearPorcentaje, formatearTasa, plu
 import tabla from '../../components/ui/Tabla.module.css'
 import pagina from '../../styles/pagina.module.css'
 import styles from './MiCuenta.module.css'
+import { ResumenCondiciones } from './ResumenCondiciones'
 
 export function MiCuenta() {
   const resumen = useConsulta<ResumenMiCuenta>('/mi-cuenta/resumen')
@@ -28,6 +30,8 @@ export function MiCuenta() {
   const [compraId, setCompraId] = useState<number>()
   const [compraDetalle, setCompraDetalle] = useState<Compra>()
   const cerrarDetalle = useCallback(() => setCompraDetalle(undefined), [])
+  const [mostrarCondiciones, setMostrarCondiciones] = useState(false)
+  const cerrarCondiciones = useCallback(() => setMostrarCondiciones(false), [])
 
   if (!resumen.datos) return <Shell titulo="Mi cuenta"><EstadoConsulta {...resumen} /></Shell>
 
@@ -86,7 +90,10 @@ export function MiCuenta() {
         )}
         {condicion && (
           <Tarjeta>
-            <TarjetaEncabezado titulo="Condiciones de tu crédito" descripcion="Lo que pactaste con la tienda." />
+            <TarjetaEncabezado titulo="Condiciones de tu crédito" descripcion="Lo que pactaste con la tienda."
+              accion={<Boton variante="secundario" onClick={() => setMostrarCondiciones(true)}>
+                {condicion.condiciones_aceptadas_en ? 'Ver resumen' : 'Revisar y aceptar'}
+              </Boton>} />
             <ListaDatos>
               <FilaDato etiqueta={'Tasa compensatoria (' + TIPO_TASA[condicion.tasa_compensatoria.tipo].toLowerCase() + ' ' + nombreDelPlazo(condicion.tasa_compensatoria.plazo_dias) + ')'}
                 valor={formatearTasa(condicion.tasa_compensatoria.tasa_pct)} />
@@ -96,9 +103,16 @@ export function MiCuenta() {
               <FilaDato etiqueta="Pagas hasta el" valor={'Día ' + condicion.dia_pago + ' de cada mes'} />
               <FilaDato etiqueta="Máximo de cuotas" valor={plural(condicion.max_meses, 'cuota', 'cuotas')} />
             </ListaDatos>
+            {condicion.condiciones_aceptadas_en
+              ? <Aviso tono="exito">Aceptadas el {formatearFecha(condicion.condiciones_aceptadas_en)}.</Aviso>
+              : <Aviso tono="info">Tienes condiciones pendientes de aceptar.</Aviso>}
           </Tarjeta>
         )}
       </div>
+
+      {mostrarCondiciones && (
+        <ResumenCondiciones onCerrar={cerrarCondiciones} onAceptar={() => { cerrarCondiciones(); resumen.recargar() }} />
+      )}
 
       <EstadoConsulta {...compras} />
       {compraEnCuotas && (

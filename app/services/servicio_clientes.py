@@ -9,7 +9,8 @@
 - Baja y reactivación lógicas (`activo`); un cliente dado de baja no puede entrar.
 - Toda operación deja constancia en la bitácora (nunca contraseñas).
 """
-from datetime import timedelta
+from datetime import datetime, timedelta
+from decimal import ROUND_HALF_UP, Decimal, localcontext
 
 from fastapi import HTTPException, status
 from sqlalchemy import func, or_, select
@@ -17,7 +18,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.seguridad import hashear_password
-from app.core.tiempo import hoy_lima
+from app.core.tiempo import ahora_lima, hoy_lima
 from app.models.catalogo import Moneda
 from app.models.cliente import Cliente, CondicionCredito
 from app.models.enumeraciones import AccionBitacora, EntidadBitacora, RolCodigo
@@ -25,13 +26,14 @@ from app.models.enumeraciones import TipoTasa as TipoTasaModelo
 from app.models.usuarios import Rol, Usuario
 from app.schemas.schemas_auth import UsuarioActual
 from app.schemas.schemas_clientes import (
-    ClienteActualizar, ClienteCrear, ClienteRespuesta, CondicionCrear, CondicionRespuesta, MonedaResumen, TasaPactadaRespuesta,
+    AceptarCondicion, ClienteActualizar, ClienteCrear, ClienteRespuesta, CondicionCrear, CondicionRespuesta, MonedaResumen, TasaPactadaRespuesta,
     TipoDocumento, validar_documento,
 )
-from app.services import servicio_bitacora
-from app.services.finance.finance_tasas import TipoTasa
+from app.services import servicio_bitacora, servicio_tasas_tope
+from app.services.finance.finance_tasas import DECIMALES_TASA, TipoTasa, tasa_efectiva_anual_pct
 
 _NO_NULOS = {"tipo_documento", "numero_documento", "nombres", "apellidos"}
+VERSION_RESUMEN_CONDICIONES = "2026-11-v1"
 
 
 def _conflicto(mensaje: str) -> HTTPException:
@@ -44,8 +46,16 @@ def _invalido(mensaje: str) -> HTTPException:
 
 # ---------------------------------------------------------------- armado de respuestas
 
-def _tasa(tipo: TipoTasaModelo, tasa, plazo_dias: int, capitalizacion_dias: int | None) -> TasaPactadaRespuesta:
-    return TasaPactadaRespuesta(tipo=TipoTasa(tipo.value), tasa_pct=tasa, plazo_dias=plazo_dias, capitalizacion_dias=capitalizacion_dias)
+def _tasa(tipo: TipoTasaModelo, tasa: Decimal, plazo_dias: int, capitalizacion_dias: int | None) -> TasaPactadaRespuesta:
+    tipo_financiero = TipoTasa(tipo.value)
+    tea = tasa_efectiva_anual_pct(tasa, tipo_financiero, plazo_dias, capitalizacion_dias)
+    with localcontext() as contexto:
+        contexto.rounding = ROUND_HALF_UP
+        tea_pct = Decimal(f"{tea:.{DECIMALES_TASA}f}")
+    return TasaPactadaRespuesta(
+        tipo=tipo_financiero, tasa_pct=tasa, plazo_dias=plazo_dias, capitalizacion_dias=capitalizacion_dias,
+        tea_pct=tea_pct,
+    )
 
 
 def _condicion_respuesta(c: CondicionCredito) -> CondicionRespuesta:
@@ -61,6 +71,9 @@ def _condicion_respuesta(c: CondicionCredito) -> CondicionRespuesta:
         dia_pago=c.dia_pago,
         vigente_desde=c.vigente_desde,
         vigente_hasta=c.vigente_hasta,
+        condiciones_aceptadas_en=c.condiciones_aceptadas_en,
+        datos_autorizados_en=c.datos_autorizados_en,
+        version_texto=c.version_texto,
     )
 
 
@@ -215,6 +228,7 @@ def crear(db: Session, tienda_id: int, datos: ClienteCrear, actor: UsuarioActual
         raise _conflicto(f"El usuario «{username}» ya está en uso. Indica otro en el campo «usuario».")
     moneda = _moneda(db, datos.condicion.moneda)
     desde = _fecha_de_inicio(datos.condicion.vigente_desde, hoy_lima())
+    servicio_tasas_tope.validar_condicion(db, moneda, datos.condicion, desde)
     rol = db.scalar(select(Rol).where(Rol.codigo == RolCodigo.CLIENTE))
     if rol is None:
         raise HTTPException(status.HTTP_500_INTERNAL_SERVER_ERROR, "Faltan los datos base: ejecuta los seeds (python -m app.db.seeds).")
@@ -299,6 +313,7 @@ def cambiar_condicion(db: Session, tienda_id: int, id_cliente: int, datos: Condi
         return _respuesta(cliente)  # no cambió nada: no se crea una versión nueva
     if anterior is not None and desde < anterior.vigente_desde:
         raise _invalido("La nueva condición no puede empezar antes que la que está vigente.")
+    servicio_tasas_tope.validar_condicion(db, moneda, datos, desde)
 
     if anterior is not None:
         if anterior.moneda_id != moneda.id_moneda:
@@ -362,3 +377,49 @@ def reiniciar_password(db: Session, tienda_id: int, id_cliente: int, nueva_passw
 
 def mi_perfil(db: Session, tienda_id: int, id_cliente: int) -> ClienteRespuesta:
     return _respuesta(_cliente_de_tienda(db, tienda_id, id_cliente))
+
+
+def _mi_cliente(db: Session, actor: UsuarioActual, *, bloquear: bool = False) -> Cliente:
+    if actor.rol != RolCodigo.CLIENTE:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Solo el titular puede aceptar sus condiciones.")
+    if actor.tienda_id is None or actor.id_cliente is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Tu usuario no está asociado a ningún cliente.")
+    return _cliente_de_tienda(db, actor.tienda_id, actor.id_cliente, bloquear=bloquear)
+
+
+def mis_condiciones(db: Session, actor: UsuarioActual) -> CondicionRespuesta:
+    condicion = condicion_vigente(_mi_cliente(db, actor))
+    if condicion is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No tienes condiciones de crédito vigentes.")
+    return _condicion_respuesta(condicion)
+
+
+def aceptar_mis_condiciones(
+    db: Session, actor: UsuarioActual, datos: AceptarCondicion, *, momento: datetime | None = None,
+) -> CondicionRespuesta:
+    # Comparte el bloqueo que usa el negocio al cambiar las condiciones.
+    cliente = _mi_cliente(db, actor, bloquear=True)
+    condicion = condicion_vigente(cliente)
+    if not any(c.id_condicion == datos.id_condicion for c in cliente.condiciones_credito):
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "La condición de crédito no existe.")
+    if condicion is None or condicion.id_condicion != datos.id_condicion:
+        raise _conflicto("Las condiciones cambiaron. Vuelve a abrir el resumen antes de aceptar.")
+    if condicion.condiciones_aceptadas_en is not None:
+        return _condicion_respuesta(condicion)
+
+    fecha = momento if momento is not None else ahora_lima()
+    condicion.condiciones_aceptadas_en = fecha
+    condicion.datos_autorizados_en = fecha
+    condicion.version_texto = VERSION_RESUMEN_CONDICIONES
+    servicio_bitacora.registrar(
+        db, actor.id_usuario, EntidadBitacora.CLIENTE, cliente.id_cliente, AccionBitacora.MODIFICACION,
+        {
+            "operacion": "aceptacion_condiciones",
+            "id_condicion": condicion.id_condicion,
+            "version_texto": condicion.version_texto,
+            "condiciones_aceptadas_en": fecha.isoformat(),
+            "datos_autorizados_en": fecha.isoformat(),
+        },
+    )
+    db.commit()
+    return _condicion_respuesta(condicion)

@@ -78,24 +78,24 @@ def inventario(motor):
                 for t in Base.metadata.sorted_tables if t.name in tablas}
 
 
-def aplicar_migraciones(url_temporal):
+def aplicar_migraciones(url_temporal, revision="head"):
     anterior = configuracion.url_base_datos
     configuracion.url_base_datos = url_temporal.render_as_string(hide_password=False)
     try:
         comando = Config(str(RAIZ / "alembic.ini"))
         comando.set_main_option("script_location", str(RAIZ / "alembic"))
-        command.upgrade(comando, "head")
+        command.upgrade(comando, revision)
     finally:
         configuracion.url_base_datos = anterior
 
 
 @contextmanager
-def servidor_local():
+def servidor_local(aplicacion=app):
     with socket.socket() as enlace:
         enlace.bind(("127.0.0.1", 0))
         enlace.listen()
         puerto = enlace.getsockname()[1]
-        servidor = uvicorn.Server(uvicorn.Config(app, log_level="error", access_log=False))
+        servidor = uvicorn.Server(uvicorn.Config(aplicacion, log_level="error", access_log=False))
         hilo = Thread(target=servidor.run, kwargs={"sockets": [enlace]}, daemon=True)
         hilo.start()
         try:

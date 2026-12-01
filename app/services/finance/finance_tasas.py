@@ -9,6 +9,7 @@ DefaultContext.prec = 40
 CIEN = Decimal(100)
 DECIMALES_MONTO = 2
 DECIMALES_TASA = 7
+PROPORCION_MAXIMA_MORATORIA = Decimal("0.15")  # Circular 0008-2021-BCRP.
 
 _DIAS_PERIODO = {
     "DIARIA": 1,
@@ -137,6 +138,19 @@ def calcular_plazo_periodos(monto: Decimal, capital: Decimal, tn_pct: Decimal, m
 def tasa_efectiva_plazo_pct(tn_pct: Decimal, m: Decimal, n: Decimal) -> Decimal:
     """TE = (1 + TN/m)^n - 1, en %."""
     return redondear((_factor_compuesto(tn_pct, m) ** n - 1) * CIEN, DECIMALES_TASA)
+
+
+def tasa_efectiva_anual_pct(
+    tasa_pct: Decimal, tipo: TipoTasa, plazo_dias: int, capitalizacion_dias: int | None,
+) -> Decimal:
+    """TEA sin redondeo previo a compararla con un tope, sobre un año de 360 días."""
+    if tipo == TipoTasa.NOMINAL:
+        m = calcular_m(plazo_dias, capitalizacion_dias)
+        n = calcular_n(Periodo.ANUAL.dias, capitalizacion_dias)
+        factor = _factor_compuesto(tasa_pct, m) ** n
+    else:
+        factor = (1 + tasa_pct / CIEN) ** calcular_t(Periodo.ANUAL.dias, plazo_dias)
+    return (factor - 1) * CIEN
 
 
 # --- Interes simple: S = C * (1 + i*t) ---

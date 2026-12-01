@@ -10,7 +10,7 @@ import { Tarjeta } from '../../components/ui/Tarjeta'
 import { pedir } from '../../api/cliente'
 import { useAccion, useConsulta, useLista } from '../../api/consultas'
 import { EstadoConsulta } from '../../components/ui/EstadoConsulta'
-import type { Cliente, CondicionCredito, Moneda, TasaPactada, TipoTasa } from '../../types/dominio'
+import type { Cliente, CondicionCredito, Moneda, TasaPactada, TasaTope, TipoTasa } from '../../types/dominio'
 import { TIPO_TASA, nombreDelPlazo } from '../../utils/etiquetas'
 import { formatearFecha, formatearMonto, formatearTasa, hoyLima, plural } from '../../utils/formato'
 import { coincide, nombreCompleto } from '../../utils/texto'
@@ -23,6 +23,7 @@ const PLAZOS = [360, 180, 90, 60, 30, 15, 1]
 
 /** Si una tasa nominal no menciona su capitalización, se asume mensual. */
 const CAPITALIZACION_POR_DEFECTO = 30
+const FECHA_ACEPTACION = new Intl.DateTimeFormat('es-PE', { day: '2-digit', month: '2-digit', timeZone: 'America/Lima' })
 
 function nombreConMayuscula(dias: number): string {
   const nombre = nombreDelPlazo(dias)
@@ -55,6 +56,8 @@ export function Clientes() {
   const historial = useConsulta<CondicionCredito[]>(clienteHistorial ? '/clientes/' + clienteHistorial.id_cliente + '/condiciones' : null)
   const cerrarHistorial = useCallback(() => setClienteHistorial(null), [])
   const [modalAbierto, setModalAbierto] = useState(false)
+  const [monedaFormulario, setMonedaFormulario] = useState<Moneda['codigo_iso']>('PEN')
+  const tope = useConsulta<TasaTope>(modalAbierto ? '/tasas-tope/vigente?moneda=' + monedaFormulario : null)
   const [consulta, setConsulta] = useState('')
   const cerrarModal = useCallback(() => { setModalAbierto(false); setClienteCondicion(null) }, [])
 
@@ -113,7 +116,7 @@ export function Clientes() {
       titulo="Clientes"
       subtitulo="Quiénes tienen crédito en tu tienda y bajo qué condiciones."
       acciones={
-        <Boton icono="mas" onClick={() => { accion.limpiarError(); setModalAbierto(true) }}>
+        <Boton icono="mas" onClick={() => { accion.limpiarError(); setMonedaFormulario('PEN'); setModalAbierto(true) }}>
           Nuevo cliente
         </Boton>
       }
@@ -187,12 +190,22 @@ export function Clientes() {
                     </td>
                     <td>
                       <Insignia texto={cliente.activo ? 'Activo' : 'Dado de baja'} tono={cliente.activo ? 'exito' : 'neutro'} />
+                      {condicion && <div className={tabla.celdaSecundaria}>
+                        Condiciones: {condicion.condiciones_aceptadas_en
+                          ? 'aceptadas el ' + FECHA_ACEPTACION.format(new Date(condicion.condiciones_aceptadas_en))
+                          : 'pendientes'}
+                      </div>}
                     </td>
                     <td>
                       <div className={tabla.celdaAcciones}>
                         <Boton variante="fantasma" tamano="pequeno" onClick={() => setClienteHistorial(cliente)}>Historial</Boton>
                         {cliente.activo && (
-                          <Boton variante="fantasma" tamano="pequeno" onClick={() => { accion.limpiarError(); setClienteCondicion(cliente); setModalAbierto(true) }}>
+                          <Boton variante="fantasma" tamano="pequeno" onClick={() => {
+                            accion.limpiarError()
+                            setClienteCondicion(cliente)
+                            setMonedaFormulario(condicion?.moneda.codigo_iso ?? 'PEN')
+                            setModalAbierto(true)
+                          }}>
                             Cambiar condiciones
                           </Boton>
                         )}
@@ -275,7 +288,8 @@ export function Clientes() {
                 <p className={formulario.seccionTitulo}>Tasa de interés compensatorio</p>
                 <p className={formulario.seccionDescripcion}>Es la que se cobra siempre, por el hecho de otorgar el crédito.</p>
               </div>
-              <CamposDeTasa sufijo="comp" nombreTasa="tasa_compensatoria" inicial={actual?.tasa_compensatoria} />
+              <CamposDeTasa sufijo="comp" nombreTasa="tasa_compensatoria" inicial={actual?.tasa_compensatoria}
+                tope={tope.datos?.compensatoria_max_pct} cargandoTope={tope.cargando} />
             </div>
 
             <div className={formulario.seccion}>
@@ -285,20 +299,22 @@ export function Clientes() {
                   Se pacta aparte de la compensatoria y solo se aplica si el cliente paga después de su fecha de pago.
                 </p>
               </div>
-              <CamposDeTasa sufijo="mora" nombreTasa="tasa_moratoria" inicial={actual?.tasa_moratoria} />
+              <CamposDeTasa sufijo="mora" nombreTasa="tasa_moratoria" inicial={actual?.tasa_moratoria}
+                tope={tope.datos?.moratoria_max_pct} cargandoTope={tope.cargando} />
             </div>
 
             <div className={formulario.seccion}>
               <p className={formulario.seccionTitulo}>Condiciones del crédito</p>
               <div className={formulario.rejilla2}>
                 <Campo etiqueta="Moneda" obligatorio htmlFor="moneda">
-                  <select key={monedas.datos?.length ?? 0} id="moneda" name="moneda" className="campo-entrada" defaultValue={actual?.moneda.codigo_iso ?? 'PEN'}>
+                  <select id="moneda" name="moneda" className="campo-entrada" value={monedaFormulario}
+                    onChange={(evento) => setMonedaFormulario(evento.target.value as Moneda['codigo_iso'])}>
                     {(monedas.datos ?? []).map((moneda) => <option key={moneda.codigo_iso} value={moneda.codigo_iso}>{moneda.codigo_iso} ({moneda.simbolo})</option>)}
                   </select>
                 </Campo>
                 <Campo
                   etiqueta="Límite de crédito"
-                  ayuda="Tope de capital pendiente que puede tener este cliente."
+                  ayuda="Tope de capital pendiente que puede tener este cliente. Defínelo según la capacidad de pago del cliente."
                   obligatorio
                   htmlFor="limite_credito"
                 >
@@ -350,14 +366,19 @@ interface CamposDeTasaProps {
   sufijo: 'comp' | 'mora'
   nombreTasa: 'tasa_compensatoria' | 'tasa_moratoria'
   inicial?: TasaPactada
+  tope?: string
+  cargandoTope: boolean
 }
 
 /** Los cuatro datos que definen una tasa pactada. La capitalización solo se pide si la tasa es nominal. */
-function CamposDeTasa({ sufijo, nombreTasa, inicial }: CamposDeTasaProps) {
+function CamposDeTasa({ sufijo, nombreTasa, inicial, tope, cargandoTope }: CamposDeTasaProps) {
   const [tipo, setTipo] = useState<TipoTasa>(inicial?.tipo ?? 'NOMINAL')
   const idTipo = `tipo_tasa_${sufijo}`
   const idPlazo = `plazo_tasa_${sufijo}_dias`
   const idCapitalizacion = `capitaliz_${sufijo}_dias`
+  const ayudaTope = tope
+    ? 'Tope vigente equivalente a ' + formatearTasa(tope) + ' efectivo anual.'
+    : (cargandoTope ? 'Consultando el tope vigente.' : 'El tope vigente no está disponible.')
 
   return (
     <div className={formulario.rejilla2}>
@@ -373,13 +394,13 @@ function CamposDeTasa({ sufijo, nombreTasa, inicial }: CamposDeTasaProps) {
           <option value="EFECTIVA">Efectiva</option>
         </select>
       </Campo>
-      <Campo etiqueta="Tasa (%)" ayuda="Mayor que cero. Puedes ingresar hasta 7 decimales." obligatorio htmlFor={nombreTasa}>
+      <Campo etiqueta="Tasa (%)" ayuda={'Puedes ingresar hasta 7 decimales. ' + ayudaTope} obligatorio htmlFor={nombreTasa}>
         <input
           id={nombreTasa}
           name={nombreTasa}
           type="number"
           step="0.0000001"
-          min="0.0000001"
+          min="0"
           defaultValue={inicial?.tasa_pct}
           inputMode="decimal"
           className="campo-entrada"

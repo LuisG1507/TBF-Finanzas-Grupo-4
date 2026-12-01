@@ -6,6 +6,7 @@ from app.models.compra import Compra, Cuota, DetalleCompra
 from app.models.estado_cuenta import EstadoCuenta, EstadoCuentaDetalle
 from app.models.pago import Pago
 from app.models.bitacora import Bitacora
+from app.models.tasa_tope import TasaTope
 
 __all__ = [
     "Tienda",
@@ -25,4 +26,5 @@ __all__ = [
     "EstadoCuentaDetalle",
     "Pago",
     "Bitacora",
+    "TasaTope",
 ]

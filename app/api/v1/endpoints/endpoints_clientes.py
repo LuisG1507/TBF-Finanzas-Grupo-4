@@ -5,7 +5,9 @@ from app.api.dependencias import admin_de_negocio, requiere_rol
 from app.db.sesion import obtener_sesion
 from app.models.enumeraciones import RolCodigo
 from app.schemas.schemas_auth import UsuarioActual
-from app.schemas.schemas_clientes import ClienteActualizar, ClienteCrear, ClienteRespuesta, CondicionCrear, CondicionRespuesta, NuevaPassword
+from app.schemas.schemas_clientes import (
+    AceptarCondicion, ClienteActualizar, ClienteCrear, ClienteRespuesta, CondicionCrear, CondicionRespuesta, NuevaPassword,
+)
 from app.services import servicio_clientes
 
 router = APIRouter(tags=["Clientes"])
@@ -33,6 +35,18 @@ def mi_perfil(usuario: UsuarioActual = Depends(requiere_rol(RolCodigo.CLIENTE)),
     if usuario.id_cliente is None or usuario.tienda_id is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Tu usuario no está asociado a ningún cliente.")
     return servicio_clientes.mi_perfil(db, usuario.tienda_id, usuario.id_cliente)
+
+
+@router.get("/mi-cuenta/condiciones", response_model=CondicionRespuesta, summary="Mi condición de crédito vigente")
+def mis_condiciones(usuario: UsuarioActual = Depends(requiere_rol(RolCodigo.CLIENTE)), db: Session = Depends(obtener_sesion)):
+    return servicio_clientes.mis_condiciones(db, usuario)
+
+
+@router.post("/mi-cuenta/condiciones/aceptar", response_model=CondicionRespuesta, summary="Acepta mis condiciones y autoriza el uso de mis datos")
+def aceptar_condiciones(
+    datos: AceptarCondicion, usuario: UsuarioActual = Depends(requiere_rol(RolCodigo.CLIENTE)), db: Session = Depends(obtener_sesion),
+):
+    return servicio_clientes.aceptar_mis_condiciones(db, usuario, datos)
 
 
 @router.get("/clientes/{id_cliente}", response_model=ClienteRespuesta, summary="Un cliente de tu tienda")

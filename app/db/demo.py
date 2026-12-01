@@ -1,13 +1,13 @@
 """Carga o retira una historia de prueba de la tienda existente Bodega Don Rosendo."""
 import argparse
-from datetime import date, datetime
+from datetime import date, datetime, time
 
 from fastapi import HTTPException
 from sqlalchemy import and_, delete, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.core.tiempo import hoy_lima
+from app.core.tiempo import ZONA_LIMA, hoy_lima
 from app.db.sesion import motor
 from app.models import (
     Bitacora, Cliente, Compra, CondicionCredito, Cuota, DetalleCompra, EstadoCuenta, EstadoCuentaDetalle,
@@ -16,7 +16,7 @@ from app.models import (
 from app.models.enumeraciones import AccionBitacora, EntidadBitacora, RolCodigo
 from app.schemas.schemas_auth import UsuarioActual
 from app.schemas.schemas_catalogos import MarcaCrear, ProveedorCrear
-from app.schemas.schemas_clientes import ClienteCrear
+from app.schemas.schemas_clientes import AceptarCondicion, ClienteCrear
 from app.schemas.schemas_compras import CompraCrear
 from app.schemas.schemas_productos import ProductoCrear
 from app.services import (
@@ -28,10 +28,12 @@ TIENDA_DEMO = "Bodega Don Rosendo"
 ORIGEN = "demo_don_rosendo_2026"
 CLAVE_DEMO = "DonRosendo26"
 CLIENTES = (
-    ("ana", "Ana", "Quispe"), ("jorge", "Jorge", "Salazar"), ("rosa", "Rosa", "Montoya"),
-    ("mario", "Mario", "Huamán"), ("lucia", "Lucía", "Rojas"), ("ines", "Inés", "Vega"),
-    ("diego", "Diego", "Chávez"), ("pilar", "Pilar", "León"), ("elena", "Elena", "Torres"),
+    ("ana", "Ana", "Quispe", "400.00"), ("jorge", "Jorge", "Salazar", "300.00"), ("rosa", "Rosa", "Montoya", "250.00"),
+    ("mario", "Mario", "Huamán", "350.00"), ("lucia", "Lucía", "Rojas", "250.00"), ("ines", "Inés", "Vega", "200.00"),
+    ("diego", "Diego", "Chávez", "550.00"), ("pilar", "Pilar", "León", "250.00"), ("elena", "Elena", "Torres", "250.00"),
 )
+FECHA_DEMO = date(2026, 11, 28)
+INICIO_CONDICIONES = date(2026, 9, 1)
 PRODUCTOS = (
     ("ARR", "Arroz extra 5 kg", "22.80", "24.00", 0),
     ("ACE", "Aceite vegetal 1 L", "9.40", "10.00", 0),
@@ -76,12 +78,24 @@ def _crear_demo(db: Session, tienda: Tienda, admin: Usuario) -> dict[str, list[i
         "tipo_documento": "DNI", "numero_documento": f"990602{indice + 1:02}", "usuario": f"demo.{alias}",
         "nombres": nombres, "apellidos": apellidos, "password": CLAVE_DEMO,
         "condicion": {
-            "moneda": "USD" if alias == "elena" else "PEN", "limite_credito": "500.00" if alias == "elena" else "900.00",
+            "moneda": "USD" if alias == "elena" else "PEN", "limite_credito": limite,
             "tasa_compensatoria": {"tipo": "EFECTIVA", "tasa_pct": "3", "plazo_tasa": "MENSUAL"},
             "tasa_moratoria": {"tipo": "NOMINAL", "tasa_pct": "12", "plazo_tasa": "ANUAL", "capitalizacion": "DIARIA"},
-            "max_meses": 6, "dia_corte": 20, "hora_corte": "18:00", "dia_pago": 26, "vigente_desde": "2026-09-01",
+            "max_meses": 6, "dia_corte": 20, "hora_corte": "18:00", "dia_pago": 26, "vigente_desde": INICIO_CONDICIONES,
         },
-    }), actor) for indice, (alias, nombres, apellidos) in enumerate(CLIENTES)]
+    }), actor) for indice, (alias, nombres, apellidos, limite) in enumerate(CLIENTES)]
+
+    usuarios = [db.get(Cliente, cliente.id_cliente).usuario_id for cliente in clientes]
+    for cliente, usuario, (alias, *_) in zip(clientes, usuarios, CLIENTES, strict=True):
+        if alias != "diego":
+            titular = UsuarioActual(
+                id_usuario=usuario, username=cliente.usuario, rol=RolCodigo.CLIENTE,
+                tienda_id=tienda_id, id_cliente=cliente.id_cliente,
+            )
+            servicio_clientes.aceptar_mis_condiciones(
+                db, titular, AceptarCondicion(id_condicion=cliente.condicion.id_condicion, acepta_condiciones=True, autoriza_datos=True),
+                momento=datetime.combine(INICIO_CONDICIONES, time(12), ZONA_LIMA),
+            )
     compras = [servicio_compras.registrar(db, tienda_id, CompraCrear(
         cliente_id=clientes[c].id_cliente, modalidad="CUOTAS" if cuotas else "FIN_DE_MES", num_cuotas=cuotas or None,
         items=[{"producto_id": productos[p].id_producto, "cantidad": cantidad}],
@@ -93,15 +107,18 @@ def _crear_demo(db: Session, tienda: Tienda, admin: Usuario) -> dict[str, list[i
         db, tienda_id, admin.id_usuario, 2026, mes, clientes_objetivo=ids_clientes,
     )]
     cobros = []
-    for c, fecha in ((0, date(2026, 9, 26)), (1, date(2026, 10, 2))):
-        estado = next(e for e in estados if e.cliente_id == ids_clientes[c] and e.mes == 9)
+    por_alias = {alias: cliente.id_cliente for (alias, *_), cliente in zip(CLIENTES, clientes, strict=True)}
+    for estado in sorted(estados, key=lambda e: (e.fecha_pago, e.id_estado_cuenta)):
+        if estado.fecha_pago > FECHA_DEMO or (estado.cliente_id == por_alias["rosa"] and estado.mes == 9):
+            continue
+        fecha = date(2026, 10, 2) if estado.cliente_id == por_alias["jorge"] and estado.mes == 9 else estado.fecha_pago
         _, exigible = servicio_pagos.calcular_exigible(db, estado.id_estado_cuenta, fecha, tienda_id=tienda_id)
         _, pago, _ = servicio_pagos.registrar_pago(
             db, estado.id_estado_cuenta, admin.id_usuario, exigible.total_exigible, fecha, tienda_id,
         )
         cobros.append(pago.id_pago)
     return {
-        "usuarios": [db.get(Cliente, c.id_cliente).usuario_id for c in clientes],
+        "usuarios": usuarios,
         "clientes": ids_clientes, "condiciones": [c.condicion.id_condicion for c in clientes],
         "compras": [c.id_compra for c in compras], "estados": [e.id_estado_cuenta for e in estados], "pagos": cobros,
         "productos": [p.id_producto for p in productos], "marcas": [m.id_marca for m in marcas],
@@ -155,8 +172,8 @@ def operar_demo(*, limpiar: bool = False, motor_db=motor) -> str:
             return "Datos de demostración retirados."
         if marca is not None:
             return "Los datos de demostración ya están cargados."
-        if not tienda.activo or hoy_lima() < date(2026, 11, 21):
-            raise ValueError("La tienda debe estar activa y haber pasado el corte del 20 de noviembre de 2026.")
+        if not tienda.activo or hoy_lima() < FECHA_DEMO:
+            raise ValueError("La tienda debe estar activa y la fecha debe ser el 28 de noviembre de 2026 o posterior.")
         admin = db.scalar(select(Usuario).join(Usuario.rol).where(
             Usuario.tienda_id == tienda.id_tienda, Usuario.activo.is_(True), Rol.codigo == RolCodigo.ADMIN_NEG,
         ).order_by(Usuario.id_usuario).limit(1))

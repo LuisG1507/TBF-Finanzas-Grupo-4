@@ -11,7 +11,10 @@ export interface ItemNav {
 
 /** El menú de cada rol. Las rutas son las mismas que protege App.tsx. */
 export const NAV_POR_ROL: Record<RolCodigo, ItemNav[]> = {
-  ADMIN_SIS: [{ ruta: '/admin-sistema/tiendas', etiqueta: 'Tiendas', icono: 'tienda' }],
+  ADMIN_SIS: [
+    { ruta: '/admin-sistema/tiendas', etiqueta: 'Tiendas', icono: 'tienda' },
+    { ruta: '/admin-sistema/tasas-tope', etiqueta: 'Topes de interés', icono: 'documento' },
+  ],
   ADMIN_NEG: [
     { ruta: '/admin-negocio', etiqueta: 'Resumen', icono: 'tablero', fin: true },
     { ruta: '/admin-negocio/productos', etiqueta: 'Productos', icono: 'caja' },

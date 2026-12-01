@@ -10,6 +10,7 @@ import { NuevaCompra } from './pages/AdminNegocio/NuevaCompra'
 import { Productos } from './pages/AdminNegocio/Productos'
 import { RegistrarPago } from './pages/AdminNegocio/RegistrarPago'
 import { Tiendas } from './pages/AdminSistema/Tiendas'
+import { TasasTope } from './pages/AdminSistema/TasasTope'
 import { MiCuenta } from './pages/Cliente/MiCuenta'
 import { CalculadoraTasas } from './pages/Dev/CalculadoraTasas'
 import { Login } from './pages/Login/Login'
@@ -30,6 +31,7 @@ export default function App() {
 
             {/* Administrador del sistema */}
             <Route path="/admin-sistema/tiendas" element={soloPara('ADMIN_SIS', <Tiendas />)} />
+            <Route path="/admin-sistema/tasas-tope" element={soloPara('ADMIN_SIS', <TasasTope />)} />
 
             {/* Administrador del negocio */}
             <Route path="/admin-negocio" element={soloPara('ADMIN_NEG', <Dashboard />)} />
