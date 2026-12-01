@@ -1,0 +1,18 @@
+.movil {
+  display: none;
+}
+
+.fuente {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 700px) {
+  .escritorio {
+    display: none;
+  }
+
+  .movil {
+    display: grid;
+    gap: var(--espacio-4);
+  }
+}

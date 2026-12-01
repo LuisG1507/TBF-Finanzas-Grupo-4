@@ -72,9 +72,10 @@ export function formatearRango(desdeIso: string, hastaIso: string): string {
   return `Del ${inicio} al ${formatearFechaCorta(hastaIso)}`
 }
 
-/** Las tasas se muestran siempre con 7 decimales (Anexo A del curso): "24.0000000 %". */
+/** Las tasas se muestran con al menos 7 decimales (Anexo A del curso). */
 export function formatearTasa(valor: string): string {
-  return `${Number(valor).toFixed(7)} %`
+  const decimales = valor.split('.')[1]?.replace(/0+$/, '').length ?? 0
+  return `${Number(valor).toFixed(Math.max(7, decimales))} %`
 }
 
 /** Fracción a porcentaje: 0.8217 → "82 %". */

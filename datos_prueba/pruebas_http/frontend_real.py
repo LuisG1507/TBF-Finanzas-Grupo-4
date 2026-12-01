@@ -7,11 +7,13 @@ import json
 import os
 import socket
 from contextlib import ExitStack
+from datetime import date
 from pathlib import Path
 from subprocess import CREATE_NO_WINDOW, DEVNULL, Popen, TimeoutExpired
 from tempfile import TemporaryDirectory
 from threading import Thread
 from time import monotonic, sleep
+from unittest.mock import patch
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 from uuid import uuid4
@@ -244,6 +246,21 @@ def probar(navegador, api, motor, clave):
     n.texto("Dada de baja", "tbody tr")
     n.accion_fila("Bodega Don Rosendo", "Reactivar")
     n.esperar("(" + n.fila("Bodega Don Rosendo") + ")?.innerText.includes('Activa')", "Tienda reactivada")
+    n.ir("/admin-sistema/tasas-tope")
+    n.texto("114.6800000 %", "tbody tr")
+    n.texto("15.4710000 %", "tbody tr")
+    n.comando("Emulation.setDeviceMetricsOverride", width=390, height=844, deviceScaleFactor=1, mobile=True)
+    n.esperar("""Array.from(document.querySelectorAll('dd')).some(e => e.offsetWidth > 0 && e.innerText === '114.6800000 %')""",
+              "Los topes se leen como tarjetas en móvil")
+    n.comando("Emulation.clearDeviceMetricsOverride")
+    n.boton("Registrar nuevo tope")
+    for selector, valor in {
+        "#tope-compensatorio": "110.00", "#tope-desde": "2027-05-01", "#tope-fuente": "Fuente de prueba",
+    }.items():
+        n.llenar(selector, valor)
+    n.opcion("#tope-moneda", "PEN")
+    n.boton("Guardar tope")
+    n.texto("Fuente de prueba", "tbody tr")
     n.salir()
 
     resultado_demo = operar_demo(motor_db=motor)
@@ -279,7 +296,14 @@ def probar(navegador, api, motor, clave):
     n.texto("Marca navegador", "tbody tr")
 
     n.ir("/admin-negocio/clientes")
+    n.esperar("(" + n.fila("Diego Chávez") + ")?.innerText.includes('Condiciones: pendientes')", "Diego está pendiente")
+    n.esperar("(" + n.fila("Elena Torres") + ")?.innerText.includes('Condiciones: aceptadas')", "Elena ya aceptó")
     n.boton("Nuevo cliente")
+    n.texto("114.6800000 %", "[role='dialog']")
+    n.opcion("#moneda", "USD")
+    n.texto("103.1400000 %", "[role='dialog']")
+    n.texto("15.4710000 %", "[role='dialog']")
+    n.opcion("#moneda", "PEN")
     for selector, valor in {
         "#numero_documento": "98989802", "#nombres": "Irene", "#apellidos": "Navegador",
         "#password": clave, "#tasa_compensatoria": "12", "#tasa_moratoria": "15",
@@ -340,6 +364,28 @@ def probar(navegador, api, motor, clave):
     n.texto("de excedente.", "main")
 
     n.salir()
+    n.entrar("demo.diego", CLAVE_DEMO, "Mi cuenta")
+    n.comando("Emulation.setDeviceMetricsOverride", width=390, height=844, deviceScaleFactor=1, mobile=True)
+    n.boton("Revisar y aceptar")
+    n.texto("Resumen de condiciones del crédito", "[role='dialog']")
+    n.texto("42.5760887 %", "[role='dialog']")
+    n.esperar("""(() => {
+        const dialogo = document.querySelector('[role=dialog]');
+        return innerWidth === 390 && dialogo.scrollWidth <= dialogo.clientWidth
+          && [...dialogo.querySelectorAll('form, dl, dt, dd')].every(e => e.scrollWidth <= e.clientWidth + 1);
+    })()""", "El resumen es legible a 390 px sin desbordar")
+    n.esperar("""document.querySelectorAll('[role=dialog] input[type=checkbox]:not(:checked)').length === 2""",
+              "Las dos casillas empiezan desmarcadas")
+    n.evaluar("document.querySelector('[name=acepta_condiciones]').click()")
+    n.esperar("!document.querySelector('[role=dialog] form').checkValidity()", "La primera casilla no es suficiente")
+    n.evaluar("document.querySelector('[name=autoriza_datos]').click()")
+    n.boton("Aceptar condiciones", "[role='dialog']")
+    n.texto("Aceptadas el", "main")
+    n.boton("Ver resumen")
+    n.texto("Aceptaste estas condiciones", "[role='dialog']")
+    n.comando("Input.dispatchKeyEvent", type="keyDown", key="Escape", code="Escape", windowsVirtualKeyCode=27)
+    n.comando("Emulation.clearDeviceMetricsOverride")
+    n.salir()
     n.entrar("demo.elena", CLAVE_DEMO, "Mi cuenta")
     n.texto("US$", "main")
     n.texto("Cronograma de tu compra en cuotas", "main")
@@ -377,6 +423,9 @@ def main():
         conexion.execute(CreateSchema(esquema))
     try:
         with ExitStack() as recursos:
+            dia_prueba = date(2026, 11, 28)
+            recursos.enter_context(patch("app.services.servicio_clientes.hoy_lima", return_value=dia_prueba))
+            recursos.enter_context(patch("app.services.servicio_tasas_tope.hoy_lima", return_value=dia_prueba))
             motor = create_engine(configuracion.url_base_datos, connect_args={"options": f"-csearch_path={esquema}"})
             recursos.callback(motor.dispose)
             Base.metadata.create_all(motor)

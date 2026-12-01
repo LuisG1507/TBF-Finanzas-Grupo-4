@@ -63,3 +63,4 @@ class EntidadBitacora(str, enum.Enum):
     COMPRA = "COMPRA"
     PAGO = "PAGO"
     ESTADO_CUENTA = "ESTADO_CUENTA"
+    TASA_TOPE = "TASA_TOPE"

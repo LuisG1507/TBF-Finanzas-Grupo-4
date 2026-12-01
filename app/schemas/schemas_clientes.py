@@ -8,6 +8,7 @@ import re
 from datetime import date, datetime, time
 from decimal import Decimal
 from enum import Enum
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -65,7 +66,7 @@ class TasaPactada(_Base):
     """Una tasa pactada con el cliente (compensatoria o moratoria): nominal o efectiva."""
 
     tipo: TipoTasa = Field(examples=["NOMINAL"])
-    tasa_pct: Decimal = Field(gt=0, max_digits=10, decimal_places=7, description="En %: 24 significa 24 %", examples=["24"])
+    tasa_pct: Decimal = Field(ge=0, max_digits=10, decimal_places=7, description="En %: 24 significa 24 %", examples=["24"])
     plazo_tasa: PeriodoODias = Field(description="Plazo en que está expresada la tasa", examples=["ANUAL"])
     capitalizacion: PeriodoODias | None = Field(
         default=None,
@@ -121,6 +122,7 @@ class TasaPactadaRespuesta(BaseModel):
     tasa_pct: Decimal
     plazo_dias: int
     capitalizacion_dias: int | None
+    tea_pct: Decimal
 
 
 class CondicionRespuesta(BaseModel):
@@ -135,6 +137,24 @@ class CondicionRespuesta(BaseModel):
     dia_pago: int
     vigente_desde: date
     vigente_hasta: date | None  # None = es la condición vigente
+    condiciones_aceptadas_en: datetime | None
+    datos_autorizados_en: datetime | None
+    version_texto: str | None
+
+
+class AceptarCondicion(_Base):
+    model_config = ConfigDict(extra="forbid")
+
+    id_condicion: int = Field(gt=0, strict=True)
+    acepta_condiciones: Literal[True]
+    autoriza_datos: Literal[True]
+
+    @field_validator("acepta_condiciones", "autoriza_datos", mode="before")
+    @classmethod
+    def exigir_confirmacion(cls, valor):
+        if valor is not True:
+            raise ValueError("Debes confirmar ambas casillas.")
+        return valor
 
 
 # ---------------------------------------------------------------- cliente

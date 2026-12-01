@@ -72,6 +72,7 @@ export interface TasaPactada {
   tasa_pct: string
   plazo_dias: number
   capitalizacion_dias: number | null
+  tea_pct: string
 }
 
 export interface CondicionCredito {
@@ -86,6 +87,19 @@ export interface CondicionCredito {
   dia_pago: number
   vigente_desde: string
   vigente_hasta: string | null
+  condiciones_aceptadas_en: string | null
+  datos_autorizados_en: string | null
+  version_texto: string | null
+}
+
+export interface TasaTope {
+  id_tasa_tope: number
+  moneda: Moneda['codigo_iso']
+  vigente_desde: string
+  vigente_hasta: string | null
+  compensatoria_max_pct: string
+  moratoria_max_pct: string
+  fuente: string
 }
 
 export interface Cliente {

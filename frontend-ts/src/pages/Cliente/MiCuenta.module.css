@@ -8,3 +8,12 @@
   font-variant-numeric: tabular-nums;
   color: var(--color-texto-secundario);
 }
+
+.tasaResumen {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.casillaResumen input {
+  flex-shrink: 0;
+}

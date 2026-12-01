@@ -40,6 +40,8 @@ Ingresa con el administrador del sistema configurado en `.env`. Da de alta una t
 
 Vite redirige `/api` a `http://127.0.0.1:8000` en desarrollo. Si la API usa otro puerto, define `TBF_API_PROXY` antes de arrancar Vite. `npm run build` genera `frontend-ts/dist`. Al servir esa compilación, publica `/api/v1` en el mismo origen y configura el retorno a `index.html` para las rutas de React. `/dev/calculadora` está disponible en desarrollo para revisar el motor financiero.
 
+En **Topes de interés**, el administrador del sistema consulta y registra los máximos del BCRP para cada moneda. Los datos iniciales cubren mayo a octubre de 2026 y noviembre de 2026 a abril de 2027. Al crear o cambiar condiciones, la API compara la tasa efectiva anual equivalente con el máximo de la fecha de inicio del crédito. El cliente puede revisar y aceptar su condición vigente desde **Mi cuenta**. [Serie BCRP en soles](https://estadisticas.bcrp.gob.pe/estadisticas/series/diarias/resultados/pd38032dd/html/) · [Serie BCRP en dólares](https://estadisticas.bcrp.gob.pe/estadisticas/series/diarias/resultados/PD38033DD)
+
 ## 3. Demo de Bodega Don Rosendo
 
 Con el administrador del sistema, crea una tienda activa con el nombre comercial **Bodega Don Rosendo**. Desde la raíz del repositorio, carga la demo.
@@ -48,13 +50,15 @@ Con el administrador del sistema, crea una tienda activa con el nombre comercial
 .venv\Scripts\python.exe -m app.db.demo
 ```
 
-La demo incluye seis productos, nueve clientes y operaciones de setiembre a noviembre de 2026. Usa `demo.ana` para consultar un cronograma, `demo.jorge` para ver un pago con mora y `demo.elena` para ver una cuenta en dólares. Esas cuentas de demostración usan la contraseña `DonRosendo26`.
+La demo incluye seis productos, nueve clientes y operaciones de setiembre a noviembre de 2026. Usa `demo.ana` para consultar un cronograma, `demo.jorge` para ver un pago con mora, `demo.elena` para ver una cuenta en dólares y `demo.diego` para probar la aceptación de las condiciones. Esas cuentas de demostración usan la contraseña `DonRosendo26`.
 
 Para retirar la demo, ejecuta el siguiente comando. Si una operación ingresada después depende de la demo, Bizon conserva los datos y comunica el conflicto.
 
 ```powershell
 .venv\Scripts\python.exe -m app.db.demo --limpiar
 ```
+
+Para ensayar con la demo actual y conservar una demo anterior con operaciones propias, crea otra base PostgreSQL, cambia el nombre de la base en `URL_BASE_DATOS` y ejecuta `alembic upgrade head` y `app.db.seeds` como en el paso 1. Inicia sesión como administrador del sistema, crea **Bodega Don Rosendo** y ejecuta `app.db.demo`.
 
 ## 4. Pruebas
 
@@ -65,6 +69,8 @@ Desde la raíz del repositorio, ejecuta las pruebas de integración. Cada una le
 .venv\Scripts\python.exe -m datos_prueba.pruebas_http.bloque_a
 .venv\Scripts\python.exe -m datos_prueba.pruebas_http.frontend_real
 .venv\Scripts\python.exe -m datos_prueba.pruebas_http.flujo_pagos_navegador
+.venv\Scripts\python.exe -m datos_prueba.pruebas_http.bloque_e
+.venv\Scripts\python.exe -m datos_prueba.verificar_bloque_e
 ```
 
 El flujo de pagos en Chrome cobra una deuda vencida con mora: comprueba los días de atraso, el rechazo del pago incompleto, el excedente devuelto, lo que queda guardado (pago, estado y bitácora), lo que ve el cliente antes y después, y el menú en el teléfono.

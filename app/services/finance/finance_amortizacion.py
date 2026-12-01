@@ -52,6 +52,8 @@ def capitalizar_gracia(capital: Decimal, tep_pct: Decimal, dias_gracia: int, per
 
 def calcular_cuota_francesa(capital: Decimal, tep_pct: Decimal, num_cuotas: int) -> Decimal:
     """R = C * TEP * (1 + TEP)^n / ((1 + TEP)^n - 1)"""
+    if tep_pct == 0:
+        return capital / num_cuotas
     tep = tep_pct / CIEN
     factor = (1 + tep) ** num_cuotas
     return capital * tep * factor / (factor - 1)

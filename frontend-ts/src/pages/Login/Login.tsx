@@ -61,7 +61,7 @@ export function Login() {
             </ul>
             <p className={styles.sello}>
               <Icono nombre="candado" tamano={16} />
-              Acceso privado por tienda. Cada cálculo queda registrado y se puede revisar.
+              Acceso privado por tienda. Cada operación queda registrada y se puede revisar.
             </p>
           </div>
         </section>
