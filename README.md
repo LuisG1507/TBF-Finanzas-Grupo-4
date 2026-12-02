@@ -42,6 +42,8 @@ Vite redirige `/api` a `http://127.0.0.1:8000` en desarrollo. Si la API usa otro
 
 En **Topes de interés**, el administrador del sistema consulta y registra los máximos del BCRP para cada moneda. Los datos iniciales cubren mayo a octubre de 2026 y noviembre de 2026 a abril de 2027. Al crear o cambiar condiciones, la API compara la tasa efectiva anual equivalente con el máximo de la fecha de inicio del crédito. El cliente puede revisar y aceptar su condición vigente desde **Mi cuenta**. [Serie BCRP en soles](https://estadisticas.bcrp.gob.pe/estadisticas/series/diarias/resultados/pd38032dd/html/) · [Serie BCRP en dólares](https://estadisticas.bcrp.gob.pe/estadisticas/series/diarias/resultados/PD38033DD)
 
+En **Nueva compra** se pueden indicar meses de gracia para una venta en cuotas. Primero van los meses de gracia total, con interés capitalizado y sin cobro. Después van los de gracia parcial, cuando se cobra solo el interés. Ambos cuentan dentro del número total de cuotas y debe quedar al menos una cuota de amortización. La gracia en días hasta el pago del ciclo se capitaliza primero. Al autorizar la compra se compara su importe original con el crédito disponible. Al registrarla, el saldo pendiente incluye la amortización programada, incluido el interés que se capitaliza durante la gracia total.
+
 ## 3. Demo de Bodega Don Rosendo
 
 Con el administrador del sistema, crea una tienda activa con el nombre comercial **Bodega Don Rosendo**. Desde la raíz del repositorio, carga la demo.
@@ -71,13 +73,15 @@ Desde la raíz del repositorio, ejecuta las pruebas de integración. Cada una le
 .venv\Scripts\python.exe -m datos_prueba.pruebas_http.flujo_pagos_navegador
 .venv\Scripts\python.exe -m datos_prueba.pruebas_http.bloque_e
 .venv\Scripts\python.exe -m datos_prueba.verificar_bloque_e
+.venv\Scripts\python.exe -m datos_prueba.pruebas_http.bloque_f
+.venv\Scripts\python.exe -m datos_prueba.verificar_bloque_f
 ```
 
 El flujo de pagos en Chrome cobra una deuda vencida con mora: comprueba los días de atraso, el rechazo del pago incompleto, el excedente devuelto, lo que queda guardado (pago, estado y bitácora), lo que ve el cliente antes y después, y el menú en el teléfono.
 
 El flujo completo aplica las migraciones desde cero y recorre los tres roles. Incluye la compra del 15 de setiembre, el corte del 20, el cronograma francés, el pago puntual, el pago tardío y la consulta del titular.
 
-Con la API local levantada, también puedes contrastar los 29 ejercicios de clase y los dos casos de TCEA con este comando.
+Con la API local levantada, también puedes contrastar los 29 ejercicios de clase, los dos casos de TCEA y el ejemplo de gracia total y parcial con este comando.
 
 ```powershell
 .venv\Scripts\python.exe datos_prueba\verificar_casos.py

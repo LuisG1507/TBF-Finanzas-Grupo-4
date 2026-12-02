@@ -140,7 +140,7 @@ def registrar_pago(
             compra = detalle.cuota.compra
             sesion.flush()
             pendiente = sesion.scalars(
-                select(Cuota).where(Cuota.compra_id == compra.id_compra, Cuota.estado != EstadoCuota.PAGADA)
+                select(Cuota).where(Cuota.compra_id == compra.id_compra, Cuota.genera_cobro, Cuota.estado != EstadoCuota.PAGADA)
             ).first()
             if pendiente is None:
                 compra.estado = EstadoCompra.CANCELADA

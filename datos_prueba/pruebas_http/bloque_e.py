@@ -52,7 +52,7 @@ def _migrar_con_datos(temporal):
         tablas = [t for t in meta.sorted_tables if t.name != "alembic_version"]
         antes = {t.name: conexion.execute(select(t).order_by(*t.primary_key)).all() for t in tablas}
 
-    aplicar_migraciones(temporal.url)
+    aplicar_migraciones(temporal.url, "9bcd129ae37f")
     with temporal.connect() as conexion:
         despues = {t.name: conexion.execute(select(t).order_by(*t.primary_key)).all() for t in tablas}
         assert antes == despues, "La migración debe conservar todos los valores anteriores, no solo los conteos."
@@ -183,7 +183,7 @@ def _probar_aceptacion(api, sistema, admin, otro_admin, clave, cliente):
     respuesta = api.llamar("POST", ruta, token=token, datos=aceptacion)
     fecha = respuesta["condiciones_aceptadas_en"]
     api.comprobar(bool(fecha) and respuesta["datos_autorizados_en"] == fecha
-                  and respuesta["version_texto"] == "2026-11-v1", "Consentimientos con fecha y versión")
+                  and respuesta["version_texto"] == "2026-12-v2", "Consentimientos con fecha y versión")
     api.comprobar(api.llamar("POST", ruta, token=token, datos=aceptacion) == respuesta, "Repetir conserva el consentimiento original")
     id_cliente = cliente["id_cliente"]
     api.comprobar(api.llamar("GET", f"/clientes/{id_cliente}", token=admin)["condicion"] == respuesta,
@@ -280,6 +280,7 @@ def main():
         conexion.execute(CreateSchema(esquema))
     try:
         _migrar_con_datos(temporal)
+        aplicar_migraciones(temporal.url)
         SesionLocal.configure(bind=temporal)
         clave = uuid4().hex
         configuracion.admin_sistema_usuario = "bloque.e.sistema"

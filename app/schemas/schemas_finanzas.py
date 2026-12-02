@@ -4,6 +4,7 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, PlainSerializer, field_serializer, model_validator
 
+from app.services.finance.finance_amortizacion import TipoGracia
 from app.services.finance.finance_tasas import Periodo, TipoTasa, UnidadPlazo
 
 TceaPct = Annotated[Decimal, PlainSerializer(lambda tasa: format(tasa, "f"), return_type=str, when_used="json")]
@@ -226,11 +227,15 @@ class EntradaFrances(BaseModel):
     periodo_pago: PeriodoODias = Field(default=Periodo.MENSUAL, examples=["MENSUAL", "SEMESTRAL"])
     num_cuotas: int = Field(gt=0, examples=[3])
     dias_gracia: int = Field(default=0, ge=0, examples=[11])
+    gracia_total: int = Field(default=0, ge=0, strict=True, description="Períodos completos con capitalización y sin pago.")
+    gracia_parcial: int = Field(default=0, ge=0, strict=True, description="Períodos completos de pago de intereses.")
 
     @model_validator(mode="after")
     def exigir_capitalizacion_si_es_nominal(self):
         if self.tipo_tasa == TipoTasa.NOMINAL and self.capitalizacion is None:
             raise ValueError("capitalizacion es obligatoria cuando tipo_tasa es NOMINAL")
+        if self.gracia_total + self.gracia_parcial >= self.num_cuotas:
+            raise ValueError("Los períodos de gracia deben dejar al menos una cuota de amortización.")
         return self
 
 
@@ -288,6 +293,7 @@ class FilaCronograma(BaseModel):
     amortizacion: Decimal
     cuota: Decimal
     saldo_final: Decimal
+    tipo_gracia: TipoGracia
 
 
 class RespuestaFrances(BaseModel):

@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from decimal import Decimal
+from enum import StrEnum
 
 from app.services.finance.finance_tasas import (
     CIEN,
@@ -10,6 +11,12 @@ from app.services.finance.finance_tasas import (
 )
 
 
+class TipoGracia(StrEnum):
+    SIN = "S"
+    PARCIAL = "P"
+    TOTAL = "T"
+
+
 @dataclass(frozen=True)
 class FilaCronograma:
     numero: int
@@ -18,6 +25,11 @@ class FilaCronograma:
     amortizacion: Decimal
     cuota: Decimal
     saldo_final: Decimal
+    tipo_gracia: TipoGracia = TipoGracia.SIN
+
+    @property
+    def genera_cobro(self) -> bool:
+        return self.tipo_gracia == TipoGracia.SIN or (self.tipo_gracia == TipoGracia.PARCIAL and self.cuota > 0)
 
 
 @dataclass(frozen=True)
@@ -59,7 +71,9 @@ def calcular_cuota_francesa(capital: Decimal, tep_pct: Decimal, num_cuotas: int)
     return capital * tep * factor / (factor - 1)
 
 
-def generar_cronograma(capital: Decimal, tep_pct: Decimal, num_cuotas: int, cuota: Decimal) -> list[FilaCronograma]:
+def generar_cronograma(
+    capital: Decimal, tep_pct: Decimal, num_cuotas: int, cuota: Decimal, *, cuotas_previas: int = 0,
+) -> list[FilaCronograma]:
     """Cronograma que CUADRA con los montos ya redondeados a 2 decimales (capital y cuota llegan redondeados).
 
     Por cada periodo: I = TEP * SI (redondeado), A = R - I, SF = SI - A, y el SI del periodo siguiente es
@@ -81,7 +95,7 @@ def generar_cronograma(capital: Decimal, tep_pct: Decimal, num_cuotas: int, cuot
         saldo_final = saldo - amortizacion
         filas.append(
             FilaCronograma(
-                numero=numero,
+                numero=cuotas_previas + numero,
                 saldo_inicial=saldo,
                 interes=interes,
                 amortizacion=amortizacion,
@@ -93,6 +107,23 @@ def generar_cronograma(capital: Decimal, tep_pct: Decimal, num_cuotas: int, cuot
     return filas
 
 
+def _gracias_por_periodo(
+    saldo: Decimal, tep_pct: Decimal, gracia_total: int, gracia_parcial: int,
+) -> tuple[list[FilaCronograma], Decimal]:
+    filas = []
+    for tipo, meses in ((TipoGracia.TOTAL, gracia_total), (TipoGracia.PARCIAL, gracia_parcial)):
+        for _ in range(meses):
+            interes = redondear(saldo * tep_pct / CIEN, DECIMALES_MONTO)
+            total = tipo == TipoGracia.TOTAL
+            saldo_final = saldo + interes if total else saldo
+            filas.append(FilaCronograma(
+                numero=len(filas) + 1, saldo_inicial=saldo, interes=interes, amortizacion=Decimal("0.00"),
+                cuota=Decimal("0.00") if total else interes, saldo_final=saldo_final, tipo_gracia=tipo,
+            ))
+            saldo = saldo_final
+    return filas, saldo
+
+
 def calcular_plan_frances(
     capital: Decimal,
     tasa_pct: Decimal,
@@ -102,14 +133,22 @@ def calcular_plan_frances(
     periodo_pago_dias: int,
     num_cuotas: int,
     dias_gracia: int,
+    *,
+    gracia_total: int = 0,
+    gracia_parcial: int = 0,
 ) -> PlanFrances:
+    cuotas_francesas = num_cuotas - gracia_total - gracia_parcial
+    if gracia_total < 0 or gracia_parcial < 0 or cuotas_francesas < 1:
+        raise ValueError("Los períodos de gracia deben dejar al menos una cuota de amortización.")
     tep_pct = calcular_tep_pct(tasa_pct, tipo, plazo_tasa_dias, capitalizacion_dias, periodo_pago_dias)
     capital_exacto = capitalizar_gracia(capital, tep_pct, dias_gracia, periodo_pago_dias)
     capital_capitalizado = redondear(capital_exacto, DECIMALES_MONTO)
-    # la cuota se calcula con la formula completa y recien al final se redondea a centimos
-    cuota = redondear(calcular_cuota_francesa(capital_exacto, tep_pct, num_cuotas), DECIMALES_MONTO)
-    cronograma = generar_cronograma(capital_capitalizado, tep_pct, num_cuotas, cuota)
-    # los totales son la suma de las filas: asi capital capitalizado + intereses = total a pagar, siempre
+    cronograma, saldo = _gracias_por_periodo(capital_capitalizado, tep_pct, gracia_total, gracia_parcial)
+    # La gracia total suma al capital el interés reflejado en cada fila. Conservar el cálculo exacto
+    # de la gracia en días cuando los períodos adicionales no cambian el saldo.
+    base_cuota = saldo if gracia_total else capital_exacto
+    cuota = redondear(calcular_cuota_francesa(base_cuota, tep_pct, cuotas_francesas), DECIMALES_MONTO)
+    cronograma.extend(generar_cronograma(saldo, tep_pct, cuotas_francesas, cuota, cuotas_previas=len(cronograma)))
     return PlanFrances(
         tep_pct=tep_pct,
         capital_capitalizado=capital_capitalizado,
