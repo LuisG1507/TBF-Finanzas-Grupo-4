@@ -80,7 +80,7 @@ export function Shell({ titulo, subtitulo, antetitulo, acciones, children }: She
               <Icono nombre="menu" />
             </button>
             <span className={styles.marcaMovil}>
-              <img src="/bizon-lima-128.png" alt="" width={28} height={28} />
+              <img src="/bizon-blanco-128.png" alt="" width={28} height={28} />
               {NOMBRE_APLICACION}
             </span>
             <SelectorTema />

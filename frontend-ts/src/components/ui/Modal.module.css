@@ -7,8 +7,8 @@
   justify-content: center;
   padding: var(--espacio-5);
   background: var(--color-velo);
-  backdrop-filter: blur(10px) saturate(140%);
   -webkit-backdrop-filter: blur(10px) saturate(140%);
+  backdrop-filter: blur(10px) saturate(140%);
   animation: aparecer 180ms ease;
 }
 
@@ -21,7 +21,7 @@
   border: 1px solid var(--color-borde-suave);
   border-radius: 28px;
   background: var(--color-superficie-elevada);
-  box-shadow: var(--sombra-alta);
+  box-shadow: inset 0 1px 0 var(--reflejo-cristal), var(--sombra-alta);
   animation: entrarPanel 320ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 

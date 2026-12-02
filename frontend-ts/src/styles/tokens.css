@@ -2,7 +2,7 @@
   Tokens de diseño. Hay dos temas: claro (por defecto) y oscuro.
   El tema activo lo marca <html data-tema="claro|oscuro"> (ver contexts/TemaContext.tsx).
 
-  Las acciones y la navegación usan verde oliva sobre superficies neutras.
+  Las acciones y la navegación usan verde botella y menta sobre superficies de cristal.
   Los colores de estado identifican éxito, vencimientos y errores.
 */
 
@@ -13,51 +13,59 @@
     sans-serif;
   --fuente-mono: ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, monospace;
 
-  --color-fondo: #f1f2eb;
+  --color-fondo: #edf5f1;
+  --fondo-ambiente:
+    radial-gradient(ellipse at 8% 0%, #d3ede3 0%, transparent 47%),
+    radial-gradient(ellipse at 95% 86%, #dcece8 0%, transparent 40%);
 
   /* Marco redondeado que contiene la barra lateral y el panel */
-  --color-marco: rgba(255, 255, 255, 0.72);
-  --color-marco-borde: rgba(20, 24, 22, 0.06);
-  --sombra-marco: 0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 40px 80px -56px rgba(20, 24, 22, 0.3);
+  --color-marco: rgba(248, 252, 250, 0.60);
+  --color-marco-borde: rgba(37, 92, 71, 0.13);
+  --sombra-marco: inset 0 1px 0 #ffffff, 0 28px 78px -42px rgba(23, 77, 55, 0.34);
+  --color-cristal: rgba(255, 255, 255, 0.78);
+  --reflejo-cristal: rgba(255, 255, 255, 0.95);
+  --sombra-accion: 0 5px 14px -8px rgba(9, 80, 55, 0.65);
 
   /* Superficies */
   --color-superficie: #ffffff;
-  --color-superficie-alterna: #f6f7f1;
-  --color-superficie-hundida: #ecefe5;
+  --color-superficie-alterna: #f2f8f5;
+  --color-superficie-hundida: #e8f1ed;
   --color-superficie-elevada: #ffffff;
   --color-entrada: #ffffff;
-  --color-borde: rgba(20, 24, 22, 0.15);
-  --color-borde-suave: rgba(20, 24, 22, 0.07);
+  --color-borde: rgba(16, 67, 49, 0.20);
+  --color-borde-suave: rgba(16, 67, 49, 0.10);
 
   /* Texto */
-  --color-texto: #151a17;
-  --color-texto-secundario: #56605a;
-  --color-texto-terciario: #636c66;
+  --color-texto: #122920;
+  --color-texto-secundario: #415c50;
+  --color-texto-terciario: #526c61;
 
   /* Acciones y foco */
-  --color-acento: #41572e;
-  --color-acento-solido: #354927;
-  --color-acento-solido-hover: #293a1e;
+  --color-acento: #115a43;
+  --color-acento-solido: #0e6047;
+  --color-acento-solido-hover: #094c37;
   --color-sobre-acento: #ffffff;
-  --color-acento-suave: #edf1e3;
-  --color-acento-suave-hover: #e1e8d4;
-  --color-anillo: rgba(75, 101, 47, 0.25);
+  --color-acento-suave: #e0f1e9;
+  --color-acento-suave-hover: #cfe9dd;
+  --color-anillo: rgba(20, 115, 83, 0.23);
 
   /* Superficie destacada */
-  --fondo-destacado: #252f21;
-  --color-destacado-texto: #f6f8f0;
-  --color-destacado-texto-secundario: #cbd2c3;
-  --color-destacado-borde: rgba(255, 255, 255, 0.1);
+  --fondo-destacado:
+    radial-gradient(ellipse at 100% 0%, rgba(107, 215, 175, 0.24), transparent 58%),
+    linear-gradient(155deg, #0d382d 0%, #0c4939 55%, #115e49 100%);
+  --color-destacado-texto: #f6fff9;
+  --color-destacado-texto-secundario: #c6e4d8;
+  --color-destacado-borde: rgba(224, 255, 243, 0.20);
   --color-destacado-relleno: rgba(255, 255, 255, 0.12);
-  --color-destacado-brillo: #cfdda9;
+  --color-destacado-brillo: #b5f0d8;
   --color-destacado-barra: rgba(255, 255, 255, 0.24);
 
   /* Tarjeta verde claro (cifra grande) */
-  --fondo-suave: #ffffff;
-  --color-suave-borde: rgba(20, 24, 22, 0.07);
-  --color-suave-texto: #283621;
-  --color-suave-texto-secundario: #4f5d4b;
-  --color-suave-pista: #e8eddf;
+  --fondo-suave: linear-gradient(145deg, #f2fbf7, #e4f4ed);
+  --color-suave-borde: #cde6da;
+  --color-suave-texto: #153f30;
+  --color-suave-texto-secundario: #3e6153;
+  --color-suave-pista: #cfe6da;
 
   /* Estados: texto sobre su fondo suave (chips, avisos) */
   --color-exito: #047857;
@@ -79,26 +87,26 @@
   /* Gráficos */
   --color-grafico-rejilla: rgba(15, 42, 30, 0.08);
   --color-grafico-eje: rgba(15, 42, 30, 0.2);
-  --color-grafico-barra: #c9d4ba;
-  --color-grafico-barra-activa: #526b3c;
+  --color-grafico-barra: #91c9b4;
+  --color-grafico-barra-activa: #12654c;
   --color-grafico-pista: rgba(15, 42, 30, 0.07);
   --color-grafico-pista-clave: rgba(15, 42, 30, 0.24);
-  --color-grafico-linea: #526b3c;
+  --color-grafico-linea: #12654c;
 
   /* Barra lateral: blanca en el tema claro, oscura en el oscuro */
-  --color-barra: #ffffff;
-  --color-barra-borde: rgba(20, 24, 22, 0.07);
-  --color-barra-texto: #151a17;
-  --color-barra-texto-secundario: #56605a;
-  --color-barra-item-hover: #f4f6ee;
+  --color-barra: rgba(250, 255, 252, 0.72);
+  --color-barra-borde: var(--color-marco-borde);
+  --color-barra-texto: var(--color-texto);
+  --color-barra-texto-secundario: var(--color-texto-secundario);
+  --color-barra-item-hover: #eff7f2;
   --color-barra-item-activo: var(--color-acento-suave);
-  --color-barra-item-activo-texto: #354927;
+  --color-barra-item-activo-texto: #104a37;
   --color-barra-acento: var(--color-acento);
   --color-barra-brillo: rgba(255, 255, 255, 0.9);
   --sombra-barra: 0 24px 48px -36px rgba(20, 24, 22, 0.28);
 
   /* Barra superior del teléfono (translúcida, se queda fija al desplazar) */
-  --color-barra-movil: rgba(241, 242, 235, 0.92);
+  --color-barra-movil: rgba(240, 249, 244, 0.88);
 
   /* Velo de los modales y del menú móvil */
   --color-velo: rgba(12, 26, 19, 0.38);
@@ -138,42 +146,46 @@
 :root[data-tema='oscuro'] {
   color-scheme: dark;
 
-  --color-fondo: #10130f;
+  --color-fondo: #0c1916;
+  --fondo-ambiente:
+    radial-gradient(ellipse at 8% 0%, #173b31 0%, transparent 49%),
+    radial-gradient(ellipse at 100% 100%, #162e29 0%, transparent 42%);
 
-  --color-marco: rgba(255, 255, 255, 0.03);
-  --color-marco-borde: rgba(255, 255, 255, 0.075);
-  --sombra-marco: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 48px 96px -56px rgba(0, 0, 0, 0.7);
+  --color-marco: rgba(12, 26, 22, 0.55);
+  --color-marco-borde: rgba(197, 243, 224, 0.14);
+  --sombra-marco: inset 0 1px 0 rgba(218, 255, 242, 0.07), 0 36px 84px -38px rgba(0, 0, 0, 0.64);
+  --color-cristal: rgba(22, 43, 36, 0.78);
+  --reflejo-cristal: rgba(218, 255, 242, 0.08);
+  --sombra-accion: 0 6px 18px -9px rgba(122, 226, 186, 0.54);
 
-  --color-superficie: #191e18;
-  --color-superficie-alterna: #22291f;
-  --color-superficie-hundida: #141913;
-  --color-superficie-elevada: #242b21;
-  --color-entrada: #151a14;
+  --color-superficie: #172b24;
+  --color-superficie-alterna: #1d342b;
+  --color-superficie-hundida: #10221b;
+  --color-superficie-elevada: #1b332a;
+  --color-entrada: #11251d;
   --color-borde: rgba(255, 255, 255, 0.16);
   --color-borde-suave: rgba(255, 255, 255, 0.075);
 
-  --color-texto: #eef2e9;
-  --color-texto-secundario: #b1bbae;
-  --color-texto-terciario: #929e8c;
+  --color-texto: #ebf7ef;
+  --color-texto-secundario: #b2cdc0;
+  --color-texto-terciario: #a0bcb0;
 
-  --color-acento: #c6d4a1;
-  --color-acento-solido: #becc99;
-  --color-acento-solido-hover: #d0dcaf;
-  --color-sobre-acento: #222a18;
-  --color-acento-suave: #293322;
-  --color-acento-suave-hover: #35412b;
-  --color-anillo: rgba(190, 204, 153, 0.29);
+  --color-acento: #a8e7ce;
+  --color-acento-solido: #a9e4cb;
+  --color-acento-solido-hover: #c1f0db;
+  --color-sobre-acento: #103629;
+  --color-acento-suave: #244d3d;
+  --color-acento-suave-hover: #2c5b49;
+  --color-anillo: rgba(169, 228, 203, 0.31);
 
-  --fondo-destacado: #273022;
-  --color-destacado-borde: rgba(255, 255, 255, 0.14);
   --color-destacado-relleno: rgba(255, 255, 255, 0.14);
   --color-destacado-barra: rgba(255, 255, 255, 0.26);
 
-  --fondo-suave: #20291d;
-  --color-suave-borde: #3b4731;
-  --color-suave-texto: #eef2e5;
-  --color-suave-texto-secundario: #bec9b5;
-  --color-suave-pista: #36442d;
+  --fondo-suave: linear-gradient(145deg, #1e4034, #172d26);
+  --color-suave-borde: #315849;
+  --color-suave-texto: #e8fbf1;
+  --color-suave-texto-secundario: #bddccc;
+  --color-suave-pista: #35584b;
 
   --color-exito: #6fe0b0;
   --color-exito-suave: rgba(60, 207, 145, 0.14);
@@ -192,22 +204,19 @@
 
   --color-grafico-rejilla: rgba(255, 255, 255, 0.07);
   --color-grafico-eje: rgba(255, 255, 255, 0.2);
-  --color-grafico-barra: #61764c;
-  --color-grafico-barra-activa: #b5c88c;
+  --color-grafico-barra: #59a287;
+  --color-grafico-barra-activa: #a2dbc4;
   --color-grafico-pista: rgba(255, 255, 255, 0.07);
   --color-grafico-pista-clave: rgba(255, 255, 255, 0.28);
-  --color-grafico-linea: #b5c88c;
+  --color-grafico-linea: #a2dbc4;
 
-  --color-barra: #191e18;
-  --color-barra-texto: var(--color-texto);
-  --color-barra-texto-secundario: var(--color-texto-secundario);
-  --color-barra-item-activo-texto: #e9efd9;
+  --color-barra: rgba(21, 43, 35, 0.82);
+  --color-barra-item-activo-texto: #e4fbef;
   --color-barra-brillo: rgba(255, 255, 255, 0.07);
-  --color-barra-borde: rgba(255, 255, 255, 0.09);
   --color-barra-item-hover: rgba(255, 255, 255, 0.06);
   --sombra-barra: 0 28px 56px -32px rgba(0, 0, 0, 0.8);
 
-  --color-barra-movil: rgba(16, 19, 15, 0.92);
+  --color-barra-movil: rgba(14, 32, 25, 0.88);
 
   --color-velo: rgba(0, 0, 0, 0.62);
 

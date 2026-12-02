@@ -18,6 +18,7 @@
     background var(--transicion),
     border-color var(--transicion),
     color var(--transicion),
+    box-shadow var(--transicion),
     transform 90ms ease;
 }
 
@@ -41,10 +42,17 @@
 .primario {
   background: var(--color-acento-solido);
   color: var(--color-sobre-acento);
+  box-shadow: var(--sombra-accion);
 }
 
 .primario:hover:not(:disabled) {
   background: var(--color-acento-solido-hover);
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .primario:hover:not(:disabled):not(:active) {
+    transform: translateY(-1px);
+  }
 }
 
 .secundario {

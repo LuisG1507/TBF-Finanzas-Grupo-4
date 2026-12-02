@@ -21,7 +21,8 @@ body {
   font-size: 15px;
   line-height: 1.47;
   color: var(--color-texto);
-  background: var(--color-fondo);
+  background: var(--fondo-ambiente), var(--color-fondo);
+  background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
