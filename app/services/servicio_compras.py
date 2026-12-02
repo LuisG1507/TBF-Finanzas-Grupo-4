@@ -7,6 +7,7 @@ Cómo se calcula una compra
    queda CONGELADO en el detalle. Subtotal = precio unitario × cantidad (2 decimales); total = suma de subtotales.
 2. La condición de crédito que rige es la vigente EN LA FECHA de la compra, y la compra queda ligada a ella.
    Si la moneda de ese pacto ya cambió, no se admite registrar una compra retroactiva en la moneda anterior.
+   Para registrar una compra se exige la aceptación del acuerdo vigente al momento del registro.
 3. Ciclo (ver ciclo_credito.py): fecha de corte, fecha de pago del ciclo y días de gracia (30/360).
 4. CUOTAS: se capitaliza primero la gracia en días (C' = C·(1+TEP)^(días/30)). El cronograma comienza un mes después
    de la fecha de pago del ciclo, con los meses de gracia total y parcial antes de las cuotas francesas.
@@ -81,6 +82,7 @@ class _Borrador:
     fechas_cuotas: list[date]
     limite: Decimal
     capital_pendiente: Decimal
+    aceptacion_pendiente: bool
 
     @property
     def credito_disponible(self) -> Decimal:
@@ -160,7 +162,8 @@ def _respuesta_de_borrador(b: _Borrador) -> CompraRespuesta:
         tcea_pct=_tcea_compra(b.monto_total, b.fecha_hora, cronograma, b.fecha_primer_pago, b.total_a_pagar),
         cronograma=cronograma,
         credito=CreditoRespuesta(
-            limite_credito=b.limite, capital_pendiente=b.capital_pendiente, credito_disponible=b.credito_disponible, excede_limite=b.excede_limite
+            limite_credito=b.limite, capital_pendiente=b.capital_pendiente, credito_disponible=b.credito_disponible,
+            excede_limite=b.excede_limite, aceptacion_pendiente=b.aceptacion_pendiente,
         ),
     )
 
@@ -375,18 +378,22 @@ def _calcular(db: Session, tienda_id: int, datos: CompraCrear, *, bloquear_clien
         num_cuotas=num_cuotas, gracia_total=datos.gracia_total, gracia_parcial=datos.gracia_parcial,
         plan=plan, fechas_cuotas=fechas, limite=condicion.limite_credito,
         capital_pendiente=capital_pendiente(db, cliente.id_cliente, moneda),
+        aceptacion_pendiente=vigente is None or vigente.condiciones_aceptadas_en is None,
     )
 
 
 # ---------------------------------------------------------------- operaciones
 
 def simular(db: Session, tienda_id: int, datos: CompraCrear) -> CompraRespuesta:
-    """Calcula la compra completa (cronograma incluido) SIN guardarla; dice si excede el límite."""
+    """Calcula la compra sin guardarla y muestra el límite y la aceptación pendiente."""
     return _respuesta_de_borrador(_calcular(db, tienda_id, datos))
 
 
 def registrar(db: Session, tienda_id: int, datos: CompraCrear, actor: UsuarioActual) -> CompraRespuesta:
     b = _calcular(db, tienda_id, datos, bloquear_cliente=True)
+    if b.aceptacion_pendiente:
+        raise _conflicto("El cliente debe aceptar las condiciones vigentes en Mi cuenta antes de registrar una compra a crédito.")
+
     simbolo = b.condicion.moneda.simbolo
     if b.excede_limite:
         raise _conflicto(

@@ -324,7 +324,7 @@ def cambiar_condicion(db: Session, tienda_id: int, id_cliente: int, datos: Condi
                     f"({anterior.moneda.simbolo} {pendiente})."
                 )
         anterior.vigente_hasta = desde - timedelta(days=1)  # la anterior deja de regir el día antes de la nueva
-    db.add(nueva)
+    cliente.condiciones_credito.append(nueva)
     db.flush()
     servicio_bitacora.registrar(
         db, actor.id_usuario, EntidadBitacora.CLIENTE, cliente.id_cliente, AccionBitacora.MODIFICACION,
