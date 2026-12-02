@@ -143,6 +143,8 @@ export interface Compra {
   fecha_corte: string
   fecha_primer_pago: string
   dias_gracia: number
+  gracia_total: number
+  gracia_parcial: number
   capital_capitalizado: string
   interes_gracia: string
   tep_aplicada: string
@@ -165,6 +167,7 @@ export interface Cuota {
   monto_cuota: string
   saldo_final: string
   estado: EstadoCuota
+  tipo_gracia: 'S' | 'P' | 'T'
 }
 
 export interface EstadoCuentaDetalle {

@@ -68,6 +68,9 @@ export function ResumenCondiciones({ onCerrar, onAceptar }: ResumenCondicionesPr
             <p>Las compras desde la hora de corte pasan al ciclo siguiente. Si pagas tarde, se suma el interés moratorio y sigue corriendo el compensatorio.</p>
             <p>El pago cubre primero la mora, luego el interés compensatorio y al final el capital. El pago debe cubrir todo lo exigible. Si pagas de más, se te devuelve el excedente.</p>
             <p>En las compras en cuotas, los intereses de los días de gracia se suman al capital antes de calcular las cuotas. La TCEA de cada compra aparece en su detalle.</p>
+            {condicion.version_texto !== '2026-11-v1' && (
+              <p>Si la compra incluye meses de gracia total, esos meses no pagas y el interés se suma al saldo. En los meses de gracia parcial solo pagas los intereses. Ambos se cuentan dentro del total de cuotas.</p>
+            )}
           </section>
           <section className={formulario.seccion}>
             <h3 className={formulario.seccionTitulo}>Base legal</h3>

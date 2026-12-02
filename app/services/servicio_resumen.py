@@ -113,8 +113,11 @@ class CarteraCliente:
                 vencimientos.append(Vencimiento(c.fecha_primer_pago, c.monto_total, c.capital_capitalizado, moneda, c,
                                                 fechas_compras.get(c.id_compra)))
             else:
-                vencimientos.extend(Vencimiento(q.fecha_vencimiento, q.amortizacion, q.monto_cuota, moneda, c,
-                                                fechas_cuotas.get(q.id_cuota), q.id_cuota, q.estado) for q in c.cuotas)
+                vencimientos.extend(
+                    Vencimiento(q.fecha_vencimiento, q.amortizacion, q.monto_cuota, moneda, c,
+                                fechas_cuotas.get(q.id_cuota), q.id_cuota, q.estado)
+                    for q in c.cuotas if q.genera_cobro
+                )
         return vencimientos
 
     def moneda_estado(self, estado: EstadoCuenta) -> str:

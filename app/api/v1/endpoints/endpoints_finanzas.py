@@ -209,7 +209,7 @@ def calcular_mora(datos: esquemas.EntradaMora):
 
 # --- Metodo frances: R = C' * TEP * (1+TEP)^n / ((1+TEP)^n - 1) ---
 
-@router.post("/frances", response_model=esquemas.RespuestaFrances, summary="Cronograma por metodo frances, con gracia total en dias")
+@router.post("/frances", response_model=esquemas.RespuestaFrances, summary="Cronograma por el método francés con gracia en días y períodos")
 def cronograma_frances(datos: esquemas.EntradaFrances):
     nominal = datos.tipo_tasa == tasas.TipoTasa.NOMINAL
     plan = amortizacion.calcular_plan_frances(
@@ -221,6 +221,8 @@ def cronograma_frances(datos: esquemas.EntradaFrances):
         periodo_pago_dias=_dias(datos.periodo_pago),
         num_cuotas=datos.num_cuotas,
         dias_gracia=datos.dias_gracia,
+        gracia_total=datos.gracia_total,
+        gracia_parcial=datos.gracia_parcial,
     )
     return esquemas.RespuestaFrances(**asdict(plan))
 

@@ -33,7 +33,7 @@ from app.services import servicio_bitacora, servicio_tasas_tope
 from app.services.finance.finance_tasas import DECIMALES_TASA, TipoTasa, tasa_efectiva_anual_pct
 
 _NO_NULOS = {"tipo_documento", "numero_documento", "nombres", "apellidos"}
-VERSION_RESUMEN_CONDICIONES = "2026-11-v1"
+VERSION_RESUMEN_CONDICIONES = "2026-12-v2"
 
 
 def _conflicto(mensaje: str) -> HTTPException:

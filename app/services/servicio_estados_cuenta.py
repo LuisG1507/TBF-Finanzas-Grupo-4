@@ -144,6 +144,7 @@ def _obligaciones_del_mes(db: Session, clientes: list[int], inicio: date, fin: d
         select(Compra, Cuota)
         .outerjoin(Compra.cuotas.and_(
             Cuota.estado == EstadoCuota.PENDIENTE,
+            Cuota.genera_cobro,
             Cuota.fecha_vencimiento >= inicio,
             Cuota.fecha_vencimiento < ciclo_credito.sumar_meses(fin, 1),
         ))

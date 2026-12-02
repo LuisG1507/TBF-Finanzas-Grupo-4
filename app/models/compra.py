@@ -2,11 +2,13 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Date, DateTime, ForeignKey, Integer, Numeric, func
+from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, Integer, Numeric, String, func
+from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
 from app.models.enumeraciones import EstadoCompra, EstadoCuota, ModalidadCompra
+from app.services.finance.finance_amortizacion import TipoGracia
 
 if TYPE_CHECKING:
     from app.models.catalogo import Producto
@@ -17,6 +19,11 @@ if TYPE_CHECKING:
 
 class Compra(Base):
     __tablename__ = "compra"
+    __table_args__ = (CheckConstraint(
+        "gracia_total >= 0 AND gracia_parcial >= 0 AND "
+        "(gracia_total + gracia_parcial = 0 OR (modalidad = 'CUOTAS' AND gracia_total + gracia_parcial < num_cuotas))",
+        name="gracia_en_cuotas",
+    ),)
 
     id_compra: Mapped[int] = mapped_column(primary_key=True)
     cliente_id: Mapped[int] = mapped_column(ForeignKey("cliente.id_cliente"))
@@ -29,6 +36,8 @@ class Compra(Base):
     fecha_corte_asignada: Mapped[date] = mapped_column(Date)
     fecha_primer_pago: Mapped[date] = mapped_column(Date)
     dias_gracia: Mapped[int] = mapped_column(Integer)
+    gracia_total: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    gracia_parcial: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     capital_capitalizado: Mapped[Decimal] = mapped_column(Numeric(12, 2))
     estado: Mapped[EstadoCompra] = mapped_column(default=EstadoCompra.VIGENTE)
 
@@ -55,6 +64,7 @@ class DetalleCompra(Base):
 
 class Cuota(Base):
     __tablename__ = "cuota"
+    __table_args__ = (CheckConstraint("tipo_gracia IN ('S', 'P', 'T')", name="tipo_gracia_valido"),)
 
     id_cuota: Mapped[int] = mapped_column(primary_key=True)
     compra_id: Mapped[int] = mapped_column(ForeignKey("compra.id_compra"))
@@ -65,7 +75,13 @@ class Cuota(Base):
     amortizacion: Mapped[Decimal] = mapped_column(Numeric(12, 2))
     monto_cuota: Mapped[Decimal] = mapped_column(Numeric(12, 2))
     saldo_final: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    tipo_gracia: Mapped[str] = mapped_column(String(1), default=TipoGracia.SIN, server_default=TipoGracia.SIN)
     estado: Mapped[EstadoCuota] = mapped_column(default=EstadoCuota.PENDIENTE)
+
+    @hybrid_property
+    def genera_cobro(self) -> bool:
+        # Una gracia parcial también puede resultar en cero por tasa cero o por redondeo.
+        return (self.tipo_gracia == TipoGracia.SIN) | ((self.tipo_gracia == TipoGracia.PARCIAL) & (self.monto_cuota > 0))
 
     compra: Mapped["Compra"] = relationship(back_populates="cuotas")
     estado_cuenta_detalles: Mapped[list["EstadoCuentaDetalle"]] = relationship(back_populates="cuota")

@@ -8,12 +8,13 @@ Cómo se calcula una compra
 2. La condición de crédito que rige es la vigente EN LA FECHA de la compra, y la compra queda ligada a ella.
    Si la moneda de ese pacto ya cambió, no se admite registrar una compra retroactiva en la moneda anterior.
 3. Ciclo (ver ciclo_credito.py): fecha de corte, fecha de pago del ciclo y días de gracia (30/360).
-4. CUOTAS: método francés con la gracia capitalizada (C' = C·(1+TEP)^(días/30)); la primera cuota vence un mes después
-   de la fecha de pago del ciclo. FIN_DE_MES: un solo pago en la fecha de pago del ciclo, por el capital capitalizado
+4. CUOTAS: se capitaliza primero la gracia en días (C' = C·(1+TEP)^(días/30)). El cronograma comienza un mes después
+   de la fecha de pago del ciclo, con los meses de gracia total y parcial antes de las cuotas francesas.
+   FIN_DE_MES: un solo pago en la fecha de pago del ciclo, por el capital capitalizado
    hasta esa fecha (es decir, con los intereses de los días entre la compra y el pago); no genera filas de cuota.
 5. LÍMITE (decisión 3): compra + capital pendiente del cliente <= límite de crédito. El capital pendiente son los
    montos de las compras a fin de mes vigentes más las amortizaciones de las cuotas aún no pagadas, todo llevado a la
-   moneda del crédito. No cuentan los intereses por cobrar.
+   moneda del crédito. Las amortizaciones incluyen el interés capitalizado en los períodos de gracia total.
 
 Todo se limita a la tienda de quien llama. Cada operación deja constancia en la bitácora.
 """
@@ -41,12 +42,13 @@ from app.schemas.schemas_compras import (
 )
 from app.services import ciclo_credito, servicio_bitacora, servicio_clientes
 from app.services.finance import finance_amortizacion as amortizacion
-from app.services.finance.finance_amortizacion import PlanFrances
+from app.services.finance.finance_amortizacion import PlanFrances, TipoGracia
 from app.services.finance.finance_tasas import DECIMALES_MONTO, TipoTasa, redondear
 from app.services.finance.finance_tcea import calcular_tcea_pct
 from app.services.moneda import PEN, convertir
 
 PERIODO_DE_PAGO_DIAS = 30  # las cuotas son mensuales (meses de 30 días)
+MAX_MONTO_CUOTA = Decimal("9999999999.99")  # Límite de almacenamiento para montos de cuotas, Numeric(12, 2).
 
 
 def _invalido(mensaje: str) -> HTTPException:
@@ -73,6 +75,8 @@ class _Borrador:
     tep_pct: Decimal
     capital_capitalizado: Decimal
     num_cuotas: int
+    gracia_total: int
+    gracia_parcial: int
     plan: PlanFrances | None
     fechas_cuotas: list[date]
     limite: Decimal
@@ -88,7 +92,10 @@ class _Borrador:
 
     @property
     def fecha_primer_pago(self) -> date:
-        return self.fechas_cuotas[0] if self.plan is not None else self.fecha_pago_ciclo
+        if self.plan is None:
+            return self.fecha_pago_ciclo
+        primera = next(fila for fila in self.plan.cronograma if fila.genera_cobro)
+        return self.fechas_cuotas[primera.numero - 1]
 
     @property
     def total_a_pagar(self) -> Decimal:
@@ -121,6 +128,7 @@ def _respuesta_de_borrador(b: _Borrador) -> CompraRespuesta:
             CuotaRespuesta(
                 numero=f.numero, fecha_vencimiento=b.fechas_cuotas[f.numero - 1], saldo_inicial=f.saldo_inicial, interes=f.interes,
                 amortizacion=f.amortizacion, monto_cuota=f.cuota, saldo_final=f.saldo_final, estado=EstadoCuota.PENDIENTE,
+                tipo_gracia=f.tipo_gracia,
             )
             for f in b.plan.cronograma
         ]
@@ -143,6 +151,8 @@ def _respuesta_de_borrador(b: _Borrador) -> CompraRespuesta:
         capital_capitalizado=b.capital_capitalizado,
         interes_gracia=b.capital_capitalizado - b.monto_total,
         num_cuotas=b.num_cuotas,
+        gracia_total=b.gracia_total,
+        gracia_parcial=b.gracia_parcial,
         cuota=b.plan.cuota if b.plan is not None else None,
         fecha_primer_pago=b.fecha_primer_pago,
         total_intereses=b.total_a_pagar - b.monto_total,
@@ -165,10 +175,12 @@ def _respuesta_de_compra(compra: Compra) -> CompraRespuesta:
     cuotas = sorted(compra.cuotas, key=lambda q: q.numero_cuota)
     total = _total_a_pagar(compra)
     moneda = compra.condicion.moneda
+    primera_francesa = next((q for q in cuotas if q.tipo_gracia == TipoGracia.SIN), None)
     cronograma = [
         CuotaRespuesta(
             numero=q.numero_cuota, fecha_vencimiento=q.fecha_vencimiento, saldo_inicial=q.saldo_inicial, interes=q.interes,
             amortizacion=q.amortizacion, monto_cuota=q.monto_cuota, saldo_final=q.saldo_final, estado=q.estado,
+            tipo_gracia=q.tipo_gracia,
         )
         for q in cuotas
     ]
@@ -194,7 +206,9 @@ def _respuesta_de_compra(compra: Compra) -> CompraRespuesta:
         capital_capitalizado=compra.capital_capitalizado,
         interes_gracia=compra.capital_capitalizado - compra.monto_total,
         num_cuotas=compra.num_cuotas,
-        cuota=cuotas[0].monto_cuota if cuotas else None,
+        gracia_total=compra.gracia_total,
+        gracia_parcial=compra.gracia_parcial,
+        cuota=primera_francesa.monto_cuota if primera_francesa is not None else None,
         fecha_primer_pago=compra.fecha_primer_pago,
         total_intereses=total - compra.monto_total,
         total_a_pagar=total,
@@ -272,8 +286,10 @@ def _fecha_hora_local(pedida: datetime | None) -> datetime:
     return local
 
 
-def _validar_cortes_abiertos(db: Session, cliente_id: int, corte: date, cuotas: int) -> None:
-    cortes = [ciclo_credito.sumar_meses(corte, mes) for mes in range(cuotas + 1)]
+def _validar_cortes_abiertos(db: Session, cliente_id: int, corte: date, plan: PlanFrances | None) -> None:
+    cortes = [corte]
+    if plan is not None:
+        cortes.extend(ciclo_credito.sumar_meses(corte, fila.numero) for fila in plan.cronograma if fila.genera_cobro)
     corte_emitido = db.scalar(
         select(EstadoCuenta.fecha_corte).where(EstadoCuenta.cliente_id == cliente_id, EstadoCuenta.fecha_corte.in_(cortes))
         .order_by(EstadoCuenta.fecha_corte).limit(1)
@@ -327,7 +343,6 @@ def _calcular(db: Session, tienda_id: int, datos: CompraCrear, *, bloquear_clien
 
     # --- ciclo: corte, pago y gracia
     fecha_corte = ciclo_credito.fecha_corte_asignada(fecha_hora.replace(tzinfo=None), condicion.dia_corte, condicion.hora_corte)
-    _validar_cortes_abiertos(db, cliente.id_cliente, fecha_corte, num_cuotas if datos.modalidad == ModalidadCompra.CUOTAS else 0)
     fecha_pago_ciclo = ciclo_credito.fecha_pago_del_ciclo(fecha_corte, condicion.dia_pago)
     dias_gracia = ciclo_credito.dias_30_360(fecha_hora.date(), fecha_pago_ciclo)
 
@@ -337,7 +352,12 @@ def _calcular(db: Session, tienda_id: int, datos: CompraCrear, *, bloquear_clien
         plan = amortizacion.calcular_plan_frances(
             capital=monto_total, tasa_pct=condicion.tasa_compensatoria, tipo=tipo, plazo_tasa_dias=condicion.plazo_tasa_comp_dias,
             capitalizacion_dias=condicion.capitaliz_comp_dias, periodo_pago_dias=PERIODO_DE_PAGO_DIAS, num_cuotas=num_cuotas, dias_gracia=dias_gracia,
+            gracia_total=datos.gracia_total, gracia_parcial=datos.gracia_parcial,
         )
+        if (datos.gracia_total or datos.gracia_parcial) and any(
+            max(fila.saldo_final, fila.cuota) > MAX_MONTO_CUOTA for fila in plan.cronograma
+        ):
+            raise _invalido("El cronograma supera el tamaño máximo de los montos admitidos. Reduce el importe o los meses de gracia.")
         tep, capital_capitalizado = plan.tep_pct, plan.capital_capitalizado
         fechas = ciclo_credito.fechas_de_cuotas(fecha_pago_ciclo, num_cuotas)
     else:
@@ -348,10 +368,12 @@ def _calcular(db: Session, tienda_id: int, datos: CompraCrear, *, bloquear_clien
         capital_capitalizado = redondear(amortizacion.capitalizar_gracia(monto_total, tep, dias_gracia, PERIODO_DE_PAGO_DIAS), DECIMALES_MONTO)
         fechas = [fecha_pago_ciclo]
 
+    _validar_cortes_abiertos(db, cliente.id_cliente, fecha_corte, plan)
     return _Borrador(
         cliente=cliente, condicion=condicion, fecha_hora=fecha_hora, modalidad=datos.modalidad, lineas=lineas, monto_total=monto_total,
         fecha_corte=fecha_corte, fecha_pago_ciclo=fecha_pago_ciclo, dias_gracia=dias_gracia, tep_pct=tep, capital_capitalizado=capital_capitalizado,
-        num_cuotas=num_cuotas, plan=plan, fechas_cuotas=fechas, limite=condicion.limite_credito,
+        num_cuotas=num_cuotas, gracia_total=datos.gracia_total, gracia_parcial=datos.gracia_parcial,
+        plan=plan, fechas_cuotas=fechas, limite=condicion.limite_credito,
         capital_pendiente=capital_pendiente(db, cliente.id_cliente, moneda),
     )
 
@@ -376,6 +398,7 @@ def registrar(db: Session, tienda_id: int, datos: CompraCrear, actor: UsuarioAct
         cliente_id=b.cliente.id_cliente, condicion_id=b.condicion.id_condicion, fecha_hora_compra=b.fecha_hora, modalidad=b.modalidad,
         num_cuotas=b.num_cuotas, monto_total=b.monto_total, tep_aplicada=b.tep_pct, fecha_corte_asignada=b.fecha_corte,
         fecha_primer_pago=b.fecha_primer_pago, dias_gracia=b.dias_gracia, capital_capitalizado=b.capital_capitalizado, estado=EstadoCompra.VIGENTE,
+        gracia_total=b.gracia_total, gracia_parcial=b.gracia_parcial,
     )
     db.add(compra)
     db.flush()
@@ -386,7 +409,7 @@ def registrar(db: Session, tienda_id: int, datos: CompraCrear, actor: UsuarioAct
             db.add(Cuota(
                 compra_id=compra.id_compra, numero_cuota=fila.numero, fecha_vencimiento=b.fechas_cuotas[fila.numero - 1],
                 saldo_inicial=fila.saldo_inicial, interes=fila.interes, amortizacion=fila.amortizacion, monto_cuota=fila.cuota,
-                saldo_final=fila.saldo_final, estado=EstadoCuota.PENDIENTE,
+                saldo_final=fila.saldo_final, tipo_gracia=fila.tipo_gracia, estado=EstadoCuota.PENDIENTE,
             ))
     servicio_bitacora.registrar(
         db, actor.id_usuario, EntidadBitacora.COMPRA, compra.id_compra, AccionBitacora.ALTA,
@@ -394,6 +417,7 @@ def registrar(db: Session, tienda_id: int, datos: CompraCrear, actor: UsuarioAct
             "cliente_id": b.cliente.id_cliente, "modalidad": b.modalidad.value, "moneda": b.condicion.moneda.codigo_iso,
             "monto_total": str(b.monto_total), "num_cuotas": b.num_cuotas, "fecha_corte": b.fecha_corte.isoformat(),
             "fecha_primer_pago": b.fecha_primer_pago.isoformat(), "dias_gracia": b.dias_gracia, "id_condicion": b.condicion.id_condicion,
+            "gracia_total": b.gracia_total, "gracia_parcial": b.gracia_parcial,
             "items": [{"producto_id": p.id_producto, "cantidad": str(c)} for p, c, _, _ in b.lineas],
         },
     )

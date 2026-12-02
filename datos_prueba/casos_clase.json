@@ -932,6 +932,34 @@
       "esperado": [
         {"campo": "tcea_pct", "valor": "42.5760887", "tol": "0", "nota": "Descontar los pagos al 3 % cada 30 días devuelve 1,000 + 2,000 + 10,000."}
       ]
+    },
+    {
+      "id": "GRACIA-01",
+      "grupo": "Gracia total y parcial",
+      "titulo": "Ocho semestres con un período de gracia total y dos de gracia parcial",
+      "fuente": "Unidad 3, Planes de Pago, ejemplo 4 (filas 1 a 4, TEA 9 %)",
+      "endpoint": "/finanzas/frances",
+      "entrada": {
+        "capital": "1440000.00",
+        "tipo_tasa": "EFECTIVA",
+        "tasa_pct": "9",
+        "plazo_tasa": "ANUAL",
+        "periodo_pago": "SEMESTRAL",
+        "num_cuotas": 8,
+        "gracia_total": 1,
+        "gracia_parcial": 2
+      },
+      "esperado": [
+        {"campo": "tep_pct", "valor": "4.4030651", "tol": "0"},
+        {"campo": "cronograma.0.interes", "valor": "63404.14", "tol": "0.05"},
+        {"campo": "cronograma.0.cuota", "valor": "0.00", "tol": "0"},
+        {"campo": "cronograma.0.saldo_final", "valor": "1503404.14", "tol": "0.05"},
+        {"campo": "cronograma.1.cuota", "valor": "66195.86", "tol": "0.05"},
+        {"campo": "cronograma.2.cuota", "valor": "66195.86", "tol": "0.05"},
+        {"campo": "cronograma.3.cuota", "valor": "341538.35", "tol": "0.05"},
+        {"campo": "cronograma.3.amortizacion", "valor": "275342.49", "tol": "0.05"},
+        {"campo": "cronograma.3.saldo_final", "valor": "1228061.65", "tol": "0.05"}
+      ]
     }
   ]
 }

@@ -363,6 +363,43 @@ def probar(navegador, api, motor, clave):
     n.texto("Pago registrado", "main")
     n.texto("de excedente.", "main")
 
+    n.ir("/admin-negocio/compras/nueva")
+    n.opcion("#cliente", "Irene Navegador")
+    n.opcion("#producto", "Producto navegador")
+    n.boton("Agregar")
+    n.esperar("document.querySelector('[name=modalidad]:checked') && !document.querySelector('#gracia_total')",
+              "El pago a fin de mes oculta los meses de gracia")
+    n.evaluar("Array.from(document.querySelectorAll('[name=modalidad]'))[1].click()")
+    n.llenar("#num_cuotas", "3")
+    n.llenar("#gracia_total", "2")
+    n.llenar("#gracia_parcial", "1")
+    n.texto("deja al menos una cuota para pagar capital", "[role='alert']")
+    n.esperar("""Array.from(document.querySelectorAll('main button')).some(b => b.innerText === 'Simular compra' && b.disabled)""",
+              "El formulario impide dejar el plan sin cuotas de amortización")
+    n.llenar("#gracia_total", "1")
+    n.comando("Emulation.setDeviceMetricsOverride", width=390, height=844, deviceScaleFactor=1, mobile=True)
+    n.esperar("""(() => {
+        const parcial = document.querySelector('#gracia_parcial');
+        return innerWidth === 390 && parcial.getBoundingClientRect().right <= innerWidth;
+    })()""", "Los campos de gracia caben a 390 px")
+    n.boton("Simular compra")
+    n.texto("El interés se suma al saldo.", "tbody tr")
+    n.texto("Solo interés.", "tbody tr")
+    n.esperar("""Array.from(document.querySelectorAll('tbody tr')).some(r =>
+        r.innerText.includes('Gracia total') && r.innerText.includes('Sin cobro') && !r.innerText.includes('Pagada'))""",
+        "El cronograma muestra el período total como sin cobro")
+    n.esperar("""(() => {
+        const tipo = Array.from(document.querySelectorAll('tbody td strong')).find(e => e.innerText === 'Gracia total');
+        return tipo?.closest('td').getBoundingClientRect().right <= tipo.closest('table').parentElement.getBoundingClientRect().right;
+    })()""", "El tipo de gracia se lee completo a 390 px")
+    n.boton("Registrar compra")
+    n.texto("Compra registrada", "main")
+    n.comando("Emulation.clearDeviceMetricsOverride")
+    n.salir()
+    n.entrar("98989802", clave, "Mi cuenta")
+    n.texto("Gracia total", "tbody tr")
+    n.texto("Gracia parcial", "tbody tr")
+
     n.salir()
     n.entrar("demo.diego", CLAVE_DEMO, "Mi cuenta")
     n.comando("Emulation.setDeviceMetricsOverride", width=390, height=844, deviceScaleFactor=1, mobile=True)

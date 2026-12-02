@@ -15,6 +15,7 @@ import { nombreCompleto } from '../../utils/texto'
 import type { Cliente, Compra, CreditoDisponible, ModalidadCompra, Producto } from '../../types/dominio'
 import { formatearMonto, formatearPorcentaje, formatearSoles, plural, sumarMontos } from '../../utils/formato'
 import tabla from '../../components/ui/Tabla.module.css'
+import formulario from '../../styles/formulario.module.css'
 import pagina from '../../styles/pagina.module.css'
 import styles from './NuevaCompra.module.css'
 
@@ -39,6 +40,8 @@ export function NuevaCompra() {
   const [cantidadAAgregar, setCantidadAAgregar] = useState('1')
   const [modalidadElegida, setModalidadElegida] = useState<ModalidadCompra>('FIN_DE_MES')
   const [numCuotas, setNumCuotas] = useState(2)
+  const [graciaTotal, setGraciaTotal] = useState(0)
+  const [graciaParcial, setGraciaParcial] = useState(0)
   const [fechaCompra, setFechaCompra] = useState('')
   const [simulacion, setSimulacion] = useState<{ clave: string; compra: Compra } | null>(null)
   const [registrada, setRegistrada] = useState<Compra | null>(null)
@@ -74,6 +77,8 @@ export function NuevaCompra() {
     cliente_id: cliente.id_cliente,
     modalidad,
     num_cuotas: modalidad === 'CUOTAS' ? numCuotas : null,
+    gracia_total: modalidad === 'CUOTAS' ? graciaTotal : 0,
+    gracia_parcial: modalidad === 'CUOTAS' ? graciaParcial : 0,
     items: carrito.map((item) => ({ producto_id: item.productoId, cantidad: String(item.cantidad) })),
     fecha_hora_compra: fechaCompra || null,
   }
@@ -88,6 +93,10 @@ export function NuevaCompra() {
   const excedeLimite = Boolean(previa?.credito?.excede_limite)
   const usoConEstaCompra = sumarMontos([saldoPendiente ?? 0, total ?? 0])
   const cuotasValidas = modalidad !== 'CUOTAS' || (Number.isInteger(numCuotas) && numCuotas >= 1 && numCuotas <= condicion.max_meses)
+  const graciasValidas = modalidad !== 'CUOTAS' || (
+    Number.isInteger(graciaTotal) && Number.isInteger(graciaParcial)
+    && graciaTotal >= 0 && graciaParcial >= 0 && graciaTotal + graciaParcial < numCuotas
+  )
   const cantidad = Number(cantidadAAgregar)
   const paso = pasoDeCantidad(productoElegido.unidad.codigo)
   const cantidadValida = cantidad > 0 && Math.abs(cantidad / paso - Math.round(cantidad / paso)) < 0.000001
@@ -129,6 +138,8 @@ export function NuevaCompra() {
       setRegistrada(compra)
       setSimulacion(null)
       setCarrito([])
+      setGraciaTotal(0)
+      setGraciaParcial(0)
       credito.recargar()
     })
   }
@@ -150,6 +161,8 @@ export function NuevaCompra() {
                 onChange={(evento) => {
                   setClienteId(Number(evento.target.value))
                   setCarrito([])
+                  setGraciaTotal(0)
+                  setGraciaParcial(0)
                   setRegistrada(null)
                   setSimulacion(null)
                   accion.limpiarError()
@@ -278,7 +291,7 @@ export function NuevaCompra() {
                   />
                   <span>
                     <span className={styles.modalidadTitulo}>En cuotas mensuales</span>
-                    <span className={styles.modalidadTexto}>Cuotas iguales por el método francés.</span>
+                    <span className={styles.modalidadTexto}>Método francés con opción de meses de gracia.</span>
                   </span>
                 </label>
               </div>
@@ -290,26 +303,45 @@ export function NuevaCompra() {
               )}
 
               {modalidad === 'CUOTAS' && (
-                <div className={styles.cuotas}>
-                  <Campo
-                    etiqueta="Número de cuotas"
-                    ayuda={`De 1 a ${condicion.max_meses}: es el máximo pactado con este cliente.`}
-                    error={cuotasValidas ? undefined : `Debe estar entre 1 y ${condicion.max_meses}.`}
-                    htmlFor="num_cuotas"
-                  >
-                    <input
-                      id="num_cuotas"
-                      type="number"
-                      min={1}
-                      max={condicion.max_meses}
-                      step={1}
-                      inputMode="numeric"
-                      className="campo-entrada"
-                      value={numCuotas}
-                      disabled={accion.ocupado}
-                      onChange={(evento) => { setNumCuotas(Number(evento.target.value)); setSimulacion(null) }}
-                    />
-                  </Campo>
+                <div className={pagina.pila}>
+                  <div className={styles.cuotas}>
+                    <Campo
+                      etiqueta="Número de cuotas"
+                      ayuda={`De 1 a ${condicion.max_meses}: es el máximo pactado con este cliente.`}
+                      error={cuotasValidas ? undefined : `Debe estar entre 1 y ${condicion.max_meses}.`}
+                      htmlFor="num_cuotas"
+                    >
+                      <input
+                        id="num_cuotas"
+                        type="number"
+                        min={1}
+                        max={condicion.max_meses}
+                        step={1}
+                        inputMode="numeric"
+                        className="campo-entrada"
+                        value={numCuotas}
+                        disabled={accion.ocupado}
+                        onChange={(evento) => { setNumCuotas(Number(evento.target.value)); setSimulacion(null) }}
+                      />
+                    </Campo>
+                  </div>
+                  <div className={formulario.rejilla2}>
+                    <Campo etiqueta="Meses de gracia total" htmlFor="gracia_total"
+                      ayuda="Esos meses no paga nada y el interés se suma a la deuda.">
+                      <input id="gracia_total" type="number" min={0} step={1} inputMode="numeric"
+                        className="campo-entrada" value={graciaTotal} disabled={accion.ocupado}
+                        onChange={(evento) => { setGraciaTotal(Number(evento.target.value)); setSimulacion(null) }} />
+                    </Campo>
+                    <Campo etiqueta="Meses de gracia parcial" htmlFor="gracia_parcial"
+                      ayuda="Después de la gracia total, paga solo el interés durante estos meses.">
+                      <input id="gracia_parcial" type="number" min={0} step={1} inputMode="numeric"
+                        className="campo-entrada" value={graciaParcial} disabled={accion.ocupado}
+                        onChange={(evento) => { setGraciaParcial(Number(evento.target.value)); setSimulacion(null) }} />
+                    </Campo>
+                  </div>
+                  {!graciasValidas && <Aviso tono="peligro">
+                    Ingresa meses enteros de cero en adelante y deja al menos una cuota para pagar capital.
+                  </Aviso>}
                 </div>
               )}
             </Tarjeta>
@@ -337,6 +369,7 @@ export function NuevaCompra() {
             <p className={pagina.nota}>
               {previa ? 'Con esta compra usaría ' : 'Actualmente usa '}{formatearPorcentaje(limite > 0 ? usoConEstaCompra / limite : 0)} de su límite.
               {previa && ' Es una proyección. Bizon vuelve a verificar el crédito disponible al registrar.'}
+              {previa && previa.gracia_total > 0 && ' El interés capitalizado de la gracia total aumenta el saldo programado.'}
             </p>
           </div>}
 
@@ -349,7 +382,7 @@ export function NuevaCompra() {
 
             {registrada && <Aviso tono="exito" titulo="Compra registrada">Compra n.° {registrada.id_compra}.</Aviso>}
             <Boton anchoCompleto variante={previa ? 'secundario' : 'primario'}
-              disabled={lineas.length === 0 || modalidad === null || !cuotasValidas || accion.ocupado} onClick={simularCompra}>
+              disabled={lineas.length === 0 || modalidad === null || !cuotasValidas || !graciasValidas || accion.ocupado} onClick={simularCompra}>
               {accion.ocupado && !previa ? 'Simulando…' : previa ? 'Volver a simular' : 'Simular compra'}
             </Boton>
             {previa && <Boton anchoCompleto disabled={excedeLimite || accion.ocupado} onClick={registrarCompra}>
