@@ -62,6 +62,22 @@ Para retirar la demo, ejecuta el siguiente comando. Si una operación ingresada 
 
 Para ensayar con la demo actual y conservar una demo anterior con operaciones propias, crea otra base PostgreSQL, cambia el nombre de la base en `URL_BASE_DATOS` y ejecuta `alembic upgrade head` y `app.db.seeds` como en el paso 1. Inicia sesión como administrador del sistema, crea **Bodega Don Rosendo** y ejecuta `app.db.demo`.
 
+### Flujo para la exposición
+
+1. **Administrador del sistema.** Abre **Topes de interés**. Muestra los topes compensatorios anuales de **114.68 % en PEN** y **103.14 % en USD**, vigentes de noviembre de 2026 a abril de 2027.
+2. **Administrador de la bodega.** En **Clientes**, intenta pactar una tasa compensatoria efectiva anual de **500 %** para Diego Chávez. El servidor la rechaza y conserva sus condiciones. Luego, en **Nueva compra**, elige a Diego, fecha **15/11/2026 a las 10:00**, 12 paquetes de leche evaporada y **3 cuotas**, con **1 mes de gracia total y 1 de parcial**. La simulación debe mostrar **S/ 0.00**, **S/ 9.37** y **S/ 321.74**, con **TCEA 42.5771857 %**. Registra la compra en el entorno de ensayo.
+3. **Cobranza.** En **Estados de cuenta**, abre el corte de setiembre de Rosa Montoya. La emisión se hace desde **Generar estados** cuando ya se cumplió el corte. En **Registrar pago**, elige a Rosa, ese corte y la fecha **28/11/2026**. Debes ver **62 días** de mora y **S/ 109.36** exigibles. Un pago de **S/ 109.35** se rechaza. Con **S/ 110.00**, se registra el pago completo y se devuelve **S/ 0.64**.
+4. **Cliente.** Entra como `demo.diego`. Abre **Mi cuenta**, comprueba los tipos de gracia en el cronograma y revisa las condiciones. Marca las dos casillas para guardar la aceptación. Como `demo.rosa`, comprueba que el corte de setiembre figura pagado.
+
+### Cómo mostrar pagos en meses distintos
+
+Este caso de ensayo muestra dos cuotas pagadas y una cuota futura. Usa una demo donde todavía no se hayan emitido los cortes de octubre y noviembre de Diego. El reloj y las reglas de cobro son los habituales.
+
+1. En **Nueva compra**, registra para **Diego Chávez** una compra fechada el **15/09/2026 a las 10:00**. Agrega **4 paquetes de leche evaporada** a **S/ 25.00** y elige **3 cuotas**, con **0 meses de gracia total y parcial**. El cronograma debe dar **S/ 35.74**, **S/ 35.74** y **S/ 35.73**.
+2. En **Estados de cuenta → Generar estados**, emite **octubre de 2026**. En **Registrar pago**, elige a Diego, pon **26/10/2026** como fecha de pago y registra **S/ 35.74**.
+3. Repite la emisión para **noviembre de 2026** y registra otros **S/ 35.74** con fecha de pago **26/11/2026**.
+4. Entra como `demo.diego` y abre **Mi cuenta → Historial de compras → Ver detalle** en la compra de leche. El cronograma muestra las dos primeras cuotas pagadas y la tercera por **S/ 35.73** pendiente. Vence el **26/12/2026** y se incorpora al estado de diciembre cuando se emita después del corte del **20/12/2026 a las 18:00**. Si Diego tiene otros cargos de diciembre, se agrupan en ese estado.
+
 ## 4. Pruebas
 
 Desde la raíz del repositorio, ejecuta las pruebas de integración. Cada una levanta su propia API, usa un esquema PostgreSQL temporal y lo retira al terminar. La prueba de Chrome inicia también su propio servidor Vite.
@@ -71,6 +87,7 @@ Desde la raíz del repositorio, ejecuta las pruebas de integración. Cada una le
 .venv\Scripts\python.exe -m datos_prueba.pruebas_http.bloque_a
 .venv\Scripts\python.exe -m datos_prueba.pruebas_http.frontend_real
 .venv\Scripts\python.exe -m datos_prueba.pruebas_http.flujo_pagos_navegador
+.venv\Scripts\python.exe -m datos_prueba.pruebas_http.flujo_demo
 .venv\Scripts\python.exe -m datos_prueba.pruebas_http.bloque_e
 .venv\Scripts\python.exe -m datos_prueba.verificar_bloque_e
 .venv\Scripts\python.exe -m datos_prueba.pruebas_http.bloque_f
@@ -79,12 +96,15 @@ Desde la raíz del repositorio, ejecuta las pruebas de integración. Cada una le
 
 El flujo de pagos en Chrome cobra una deuda vencida con mora: comprueba los días de atraso, el rechazo del pago incompleto, el excedente devuelto, lo que queda guardado (pago, estado y bitácora), lo que ve el cliente antes y después, y el menú en el teléfono.
 
+El [guion de Thamara](datos_prueba/GUION_DEMO.md) usa una tasa efectiva bimestral de 1.6 %. Su prueba `flujo_demo` compara la compra, el cronograma, la mora y dos pagos con cálculos independientes del motor.
+
 El flujo completo aplica las migraciones desde cero y recorre los tres roles. Incluye la compra del 15 de setiembre, el corte del 20, el cronograma francés, el pago puntual, el pago tardío y la consulta del titular.
 
 Con la API local levantada, también puedes contrastar los 29 ejercicios de clase, los dos casos de TCEA y el ejemplo de gracia total y parcial con este comando.
 
 ```powershell
 .venv\Scripts\python.exe datos_prueba\verificar_casos.py
+.venv\Scripts\python.exe datos_prueba\verificar_casos.py --archivo casos_practica.json
 ```
 
 Desde `frontend-ts`, comprueba la compilación y el análisis de código con `npm run build` y `npm run lint`.
@@ -94,3 +114,5 @@ Desde `frontend-ts`, comprueba la compilación y el análisis de código con `np
 El `Dockerfile` compila React y arranca la API con `app.web:app`. El frontend y `/api/v1` salen del mismo dominio. La comprobación de arranque está en `/healthz`. El proceso escucha en el puerto que indique `PORT`, con 8000 como valor inicial.
 
 Configura una base PostgreSQL de prueba en `URL_BASE_DATOS` y define `CLAVE_SECRETA`, `ADMIN_SISTEMA_USUARIO` y `ADMIN_SISTEMA_PASSWORD` como variables del servicio. Desde la imagen, ejecuta `python -m alembic upgrade head` y `python -m app.db.seeds` una vez al preparar la base. Después usa el administrador del sistema para crear las tiendas de prueba y asignar una cuenta de administrador a cada participante. Si creas **Bodega Don Rosendo**, `python -m app.db.demo` carga la historia y las cuentas de cliente descritas arriba.
+
+En un entorno con Docker, la imagen se construye desde la raíz del repositorio con `docker build -t bizon .`. En el alojamiento, ejecuta la migración antes de iniciar la nueva versión. Confirma desde otra PC que la URL HTTPS abre el inicio de sesión y que los tres roles completan el flujo de exposición. Conserva la URL y el commit desplegado para el informe y las diapositivas.

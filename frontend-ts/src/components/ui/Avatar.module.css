@@ -30,7 +30,7 @@
 
 .suave {
   background: var(--color-acento-suave);
-  color: var(--color-exito);
+  color: var(--color-acento);
 }
 
 .neutro {
@@ -39,6 +39,6 @@
 }
 
 .sobreOscuro {
-  background: rgba(126, 226, 184, 0.16);
+  background: var(--color-acento-suave);
   color: var(--color-barra-acento);
 }

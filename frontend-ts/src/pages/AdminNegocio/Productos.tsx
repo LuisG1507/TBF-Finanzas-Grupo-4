@@ -15,6 +15,7 @@ import { coincide } from '../../utils/texto'
 import tabla from '../../components/ui/Tabla.module.css'
 import formulario from '../../styles/formulario.module.css'
 import pagina from '../../styles/pagina.module.css'
+import styles from './Productos.module.css'
 
 export function Productos() {
   const carga = useLista<Producto>('/productos')
@@ -127,10 +128,19 @@ export function Productos() {
                 return (
                   <tr key={producto.id_producto}>
                     <td>
-                      <div className={tabla.fuerte}>{producto.nombre}</div>
-                      <div className={tabla.celdaSecundaria}>
-                        {producto.codigo}
-                        {marca ? ` · ${marca}` : ''}
+                      <div className={tabla.identidad}>
+                        {producto.imagen_url && (
+                          <img key={producto.imagen_url} src={producto.imagen_url} alt="" loading="lazy"
+                            referrerPolicy="no-referrer" width={36} height={36} className={styles.foto}
+                            onError={(evento) => { evento.currentTarget.hidden = true }} />
+                        )}
+                        <div>
+                          <div className={tabla.fuerte}>{producto.nombre}</div>
+                          <div className={tabla.celdaSecundaria}>
+                            {producto.codigo}
+                            {marca ? ` · ${marca}` : ''}
+                          </div>
+                        </div>
                       </div>
                     </td>
                     <td>{producto.unidad.codigo}</td>
@@ -163,7 +173,9 @@ export function Productos() {
         <Modal titulo={catalogo === 'marca' ? 'Nueva marca' : 'Nuevo proveedor'} onCerrar={cerrarCatalogo}>
           <form className={formulario.formulario} onSubmit={crearCatalogo}>
             <EstadoConsulta error={accion.error} />
-            <Campo etiqueta={catalogo === 'marca' ? 'Nombre de la marca' : 'Razón social'} obligatorio htmlFor="catalogo-nombre">
+            <Campo etiqueta={catalogo === 'marca' ? 'Nombre de la marca' : 'Razón social'}
+              ayuda={catalogo === 'marca' ? 'Nombre que identifica a la marca en el catálogo.' : 'Nombre con el que identificas a tu proveedor.'}
+              obligatorio htmlFor="catalogo-nombre">
               <input id="catalogo-nombre" name="nombre" className="campo-entrada" required maxLength={catalogo === 'marca' ? 100 : 200} />
             </Campo>
             <div className={formulario.acciones}><Boton type="submit" disabled={accion.ocupado}>Guardar</Boton></div>
@@ -193,7 +205,7 @@ export function Productos() {
               <Campo etiqueta="Descripción" ayuda="Opcional. Detalles que ayuden a diferenciarlo de otros similares." htmlFor="descripcion">
                 <textarea id="descripcion" name="descripcion" className="campo-entrada" rows={2} />
               </Campo>
-              <Campo etiqueta="URL de la imagen" htmlFor="imagen_url">
+              <Campo etiqueta="URL de la imagen" ayuda="Opcional. Pega el enlace directo a una foto del producto." htmlFor="imagen_url">
                 <input id="imagen_url" name="imagen_url" type="url" className="campo-entrada" />
               </Campo>
 

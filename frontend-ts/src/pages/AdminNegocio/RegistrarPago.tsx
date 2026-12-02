@@ -5,7 +5,7 @@ import { registrarPago, rutaExigible, type RespuestaExigible, type RespuestaPago
 import { EstadoConsulta } from '../../components/ui/EstadoConsulta'
 import { Shell } from '../../components/layout/Shell'
 import { Aviso } from '../../components/ui/Aviso'
-import { Boton } from '../../components/ui/Boton'
+import { Boton, EnlaceBoton } from '../../components/ui/Boton'
 import { Campo } from '../../components/ui/Campo'
 import { Insignia } from '../../components/ui/Insignia'
 import { FilaDato, ListaDatos } from '../../components/ui/ListaDatos'
@@ -112,7 +112,7 @@ export function RegistrarPago() {
           </Campo>
 
           {!pagoAceptado && delCliente.length > 1 && (
-            <Campo etiqueta="Estado de cuenta a pagar" htmlFor="estado-pago">
+            <Campo etiqueta="Estado de cuenta a pagar" ayuda="Elige el corte que cubrirá este pago." htmlFor="estado-pago">
               <select id="estado-pago" className="campo-entrada" value={estadoCuenta?.id_estado_cuenta ?? ''}
                 disabled={accion.ocupado}
                 onChange={(evento) => { setEstadoId(Number(evento.target.value)); reiniciar() }}>
@@ -123,11 +123,12 @@ export function RegistrarPago() {
             </Campo>
           )}
           {!estadoCuenta ? (
-            <div className={styles.bloque}>
-              <Aviso tono="info" titulo={`${nombreCompleto(cliente)} no tiene nada por pagar`}>
-                Los cobros aparecen aquí cuando se emite su estado de cuenta, en el cierre de mes siguiente a una compra. Un cliente recién
-                registrado todavía no tiene compras.
+            <div className={`${styles.bloque} ${pagina.pila}`}>
+              <Aviso tono="info" titulo={`${nombreCompleto(cliente)} no tiene estados de cuenta pendientes`}>
+                Las compras registradas se cobran aquí después de emitir el estado de cuenta del corte correspondiente.
+                Si la compra es en cuotas, cada cuota con importe aparece en el estado de su propio corte.
               </Aviso>
+              <EnlaceBoton to="/admin-negocio/estados-cuenta" variante="secundario">Ir a Estados de cuenta</EnlaceBoton>
             </div>
           ) : (
             <>

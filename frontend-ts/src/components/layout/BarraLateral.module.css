@@ -27,18 +27,8 @@
 }
 
 .marcaIcono {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   flex: none;
-  width: 38px;
-  height: 38px;
   border-radius: 12px;
-  background: var(--fondo-marca-icono);
-  color: var(--color-marca-icono);
-  box-shadow:
-    0 8px 18px -8px rgba(34, 160, 90, 0.6),
-    0 1px 0 rgba(255, 255, 255, 0.35) inset;
 }
 
 .marcaTexto {

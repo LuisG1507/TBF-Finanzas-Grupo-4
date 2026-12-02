@@ -220,10 +220,14 @@ def probar(navegador, api, motor, clave):
     n.ir("/login")
     n.esperar("document.title === 'Bizon'", "Marca en el título de la pestaña")
     n.texto("Bizon")
+    n.esperar("""document.querySelector('link[rel=icon]')?.getAttribute('href') === '/bizon-lima-128.png' &&
+        document.querySelector('img[src="/bizon-lima-128.png"]')?.naturalWidth === 128""",
+        "El logo se carga en el acceso y se usa como icono de la pestaña")
     n.entrar("verificador.frontend", "invalida")
     n.texto("Usuario o contraseña incorrectos.", "[role='alert']")
     n.entrar("verificador.frontend", clave, "Tiendas")
     n.texto("Bizon", "aside")
+    n.esperar("document.querySelector('aside img[src=\"/bizon-lima-128.png\"]')?.naturalWidth === 128", "Logo en la barra lateral")
     n.evaluar("""
         sessionStorage.setItem('tbf-token', sessionStorage.getItem('bizon-token'));
         sessionStorage.removeItem('bizon-token');
@@ -250,6 +254,10 @@ def probar(navegador, api, motor, clave):
     n.texto("114.6800000 %", "tbody tr")
     n.texto("15.4710000 %", "tbody tr")
     n.comando("Emulation.setDeviceMetricsOverride", width=390, height=844, deviceScaleFactor=1, mobile=True)
+    n.esperar("""(() => {
+        const logo = [...document.querySelectorAll('img[src="/bizon-lima-128.png"]')].find(i => i.width === 28);
+        return logo?.naturalWidth === 128 && logo.getBoundingClientRect().left >= 0;
+    })()""", "Logo visible en la cabecera móvil")
     n.esperar("""Array.from(document.querySelectorAll('dd')).some(e => e.offsetWidth > 0 && e.innerText === '114.6800000 %')""",
               "Los topes se leen como tarjetas en móvil")
     n.comando("Emulation.clearDeviceMetricsOverride")
@@ -285,6 +293,7 @@ def probar(navegador, api, motor, clave):
     n.boton("Nuevo producto")
     for selector, valor in {
         "#codigo": "NAV01", "#nombre": "Producto navegador", "#precio_contado": "9.00", "#precio_lista": "10.00",
+        "#imagen_url": n.url + "/bizon-lima-128.png",
     }.items():
         n.llenar(selector, valor)
     n.opcion("#unidad_id", "Unidad")
@@ -294,16 +303,26 @@ def probar(navegador, api, motor, clave):
     n.boton("Guardar producto")
     n.texto("Producto navegador", "tbody tr")
     n.texto("Marca navegador", "tbody tr")
+    n.esperar(f"""(() => {{
+        const foto = ({n.fila("Producto navegador")})?.querySelector('img');
+        return foto?.complete && foto.naturalWidth > 0 && !foto.hidden;
+    }})()""", "La foto del producto se carga en el catálogo")
 
     n.ir("/admin-negocio/clientes")
     n.esperar("(" + n.fila("Diego Chávez") + ")?.innerText.includes('Condiciones: pendientes')", "Diego está pendiente")
     n.esperar("(" + n.fila("Elena Torres") + ")?.innerText.includes('Condiciones: aceptadas')", "Elena ya aceptó")
     n.boton("Nuevo cliente")
+    n.esperar("""['direccion', 'password', 'moneda', 'vigente_desde'].every(id =>
+        Boolean(document.querySelector('#' + id)?.getAttribute('aria-describedby')))""",
+        "Los campos de cliente tienen ayuda asociada")
+    n.llenar("#vigente_desde", "2026-11-28")
     n.texto("114.6800000 %", "[role='dialog']")
     n.opcion("#moneda", "USD")
     n.texto("103.1400000 %", "[role='dialog']")
     n.texto("15.4710000 %", "[role='dialog']")
     n.opcion("#moneda", "PEN")
+    n.llenar("#vigente_desde", "2026-10-01")
+    n.texto("Al guardar se verifica el tope para la fecha elegida.", "[role='dialog']")
     for selector, valor in {
         "#numero_documento": "98989802", "#nombres": "Irene", "#apellidos": "Navegador",
         "#password": clave, "#tasa_compensatoria": "12", "#tasa_moratoria": "15",
@@ -313,12 +332,15 @@ def probar(navegador, api, motor, clave):
     n.boton("Guardar cliente")
     n.texto("Irene Navegador", "tbody tr")
     n.accion_fila("Irene Navegador", "Cambiar condiciones")
+    n.esperar("document.querySelector('#vigente_desde')?.min === '2026-10-01'", "La fecha pactada se conservó")
+    n.llenar("#vigente_desde", "2026-11-15")
     n.llenar("#limite_credito", "250.00")
     n.boton("Guardar condiciones")
     n.esperar("!document.querySelector('[role=dialog]')", "Condición nueva guardada")
     n.accion_fila("Irene Navegador", "Historial")
     n.texto("Historial de condiciones", "[role='dialog']")
     n.texto("250.00", "[role='dialog']")
+    n.texto("15 nov 2026", "[role='dialog']")
     n.comando("Input.dispatchKeyEvent", type="keyDown", key="Escape", code="Escape", windowsVirtualKeyCode=27)
 
     n.ir("/admin-negocio/compras/nueva")
@@ -336,6 +358,7 @@ def probar(navegador, api, motor, clave):
     n.texto("26 dic 2026", "main")
     n.boton("Registrar compra")
     n.texto("Compra registrada", "main")
+    n.texto("Podrás cobrar cada cuota con importe", "main")
 
     n.llenar("#fecha-compra", "2026-09-15T11:00")
     n.boton("Agregar")
@@ -344,8 +367,13 @@ def probar(navegador, api, motor, clave):
     n.texto("Pago a fin de mes", "main")
     n.boton("Registrar compra")
     n.texto("Compra registrada", "main")
+    n.texto("Podrás cobrar la compra", "main")
 
-    n.ir("/admin-negocio/estados-cuenta")
+    n.ir("/admin-negocio/pagos/nuevo")
+    n.opcion("#cliente_pago", "Nora Navegador")
+    n.texto("Nora Navegador no tiene estados de cuenta pendientes", "main")
+    n.esperar("!document.querySelector('#monto')", "La compra sin estado emitido aún no se puede cobrar")
+    n.evaluar("document.querySelector('main a[href=\"/admin-negocio/estados-cuenta\"]').click()")
     n.boton("Generar estados")
     n.llenar("#periodo-corte", "2026-09")
     n.boton("Generar")

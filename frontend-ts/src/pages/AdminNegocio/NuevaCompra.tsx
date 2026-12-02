@@ -380,7 +380,14 @@ export function NuevaCompra() {
               </Aviso>
             )}
 
-            {registrada && <Aviso tono="exito" titulo="Compra registrada">Compra n.° {registrada.id_compra}.</Aviso>}
+            {registrada && (
+              <Aviso tono="exito" titulo="Compra registrada">
+                Compra n.° {registrada.id_compra}.{' '}
+                {registrada.modalidad === 'CUOTAS'
+                  ? 'Podrás cobrar cada cuota con importe cuando emitas el estado de cuenta de su corte.'
+                  : 'Podrás cobrar la compra cuando emitas el estado de cuenta de su corte.'}
+              </Aviso>
+            )}
             <Boton anchoCompleto variante={previa ? 'secundario' : 'primario'}
               disabled={lineas.length === 0 || modalidad === null || !cuotasValidas || !graciasValidas || accion.ocupado} onClick={simularCompra}>
               {accion.ocupado && !previa ? 'Simulando…' : previa ? 'Volver a simular' : 'Simular compra'}
