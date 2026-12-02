@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type ComponentProps, type FormEvent } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useAccion } from '../../api/consultas'
 import { NAV_POR_ROL, NOMBRE_APLICACION } from '../../components/layout/navegacion'
@@ -15,6 +15,22 @@ const VENTAJAS: { icono: NombreIcono; texto: string }[] = [
   { icono: 'calendario', texto: 'Compras a fin de mes o en cuotas, con su cronograma.' },
   { icono: 'documento', texto: 'Estados de cuenta con la mora identificada aparte.' },
 ]
+
+function EntradaClave(props: ComponentProps<'input'>) {
+  const [visible, setVisible] = useState(false)
+
+  return (
+    <div className={styles.campoClave}>
+      <input {...props} type={visible ? 'text' : 'password'} className="campo-entrada"
+        autoCapitalize="none" spellCheck={false} autoComplete="current-password" required />
+      <button type="button" className={styles.verClave} aria-controls={props.id}
+        aria-label={visible ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+        onClick={() => setVisible((actual) => !actual)}>
+        {visible ? 'Ocultar' : 'Mostrar'}
+      </button>
+    </div>
+  )
+}
 
 export function Login() {
   const [usuario, setUsuario] = useState('')
@@ -38,7 +54,7 @@ export function Login() {
       <div className={styles.marco}>
         <section className={styles.presentacion} aria-label={NOMBRE_APLICACION}>
           <div className={styles.marca}>
-            <img className={styles.marcaIcono} src="/bizon-lima-128.png" alt="" width={52} height={52} />
+            <img className={styles.marcaIcono} src="/bizon-blanco-128.png" alt="" width={52} height={52} />
             <span className={styles.marcaNombre}>{NOMBRE_APLICACION}</span>
           </div>
 
@@ -85,16 +101,7 @@ export function Login() {
             </Campo>
 
             <Campo etiqueta="Contraseña" ayuda="Debe tener al menos 8 caracteres." htmlFor="clave">
-              <input
-                id="clave"
-                type="password"
-                className="campo-entrada"
-                placeholder="••••••••"
-                value={clave}
-                onChange={(evento) => setClave(evento.target.value)}
-                autoComplete="current-password"
-                required
-              />
+              <EntradaClave id="clave" value={clave} onChange={(evento) => setClave(evento.target.value)} />
             </Campo>
 
             {(error || errorSesion) && <Aviso tono="peligro">{error ?? errorSesion}</Aviso>}

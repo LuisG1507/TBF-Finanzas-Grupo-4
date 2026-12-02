@@ -214,14 +214,22 @@ def probar(navegador, api, motor, clave):
     n.ir("/login")
     n.esperar("document.title === 'Bizon'", "Marca en el título de la pestaña")
     n.texto("Bizon")
-    n.esperar("""document.querySelector('link[rel=icon]')?.getAttribute('href') === '/bizon-lima-128.png' &&
-        document.querySelector('img[src="/bizon-lima-128.png"]')?.naturalWidth === 128""",
+    n.esperar("""document.querySelector('link[rel=icon]')?.getAttribute('href') === '/bizon-blanco-128.png' &&
+        document.querySelector('img[src="/bizon-blanco-128.png"]')?.naturalWidth === 128""",
         "El logo se carga en el acceso y se usa como icono de la pestaña")
+    n.llenar("#clave", "prueba-de-visor")
+    n.boton("Mostrar")
+    n.esperar("""document.querySelector('#clave')?.type === 'text' &&
+        document.querySelector('#clave').value === 'prueba-de-visor' &&
+        Boolean(document.getElementById(document.querySelector('#clave').getAttribute('aria-describedby')))""",
+        "Mostrar conserva el valor y la ayuda accesible")
+    n.boton("Ocultar")
+    n.esperar("document.querySelector('#clave')?.type === 'password'", "La contraseña puede volver a ocultarse")
     n.entrar("verificador.frontend", "invalida")
     n.texto("Usuario o contraseña incorrectos.", "[role='alert']")
     n.entrar("verificador.frontend", clave, "Tiendas")
     n.texto("Bizon", "aside")
-    n.esperar("document.querySelector('aside img[src=\"/bizon-lima-128.png\"]')?.naturalWidth === 128", "Logo en la barra lateral")
+    n.esperar("document.querySelector('aside img[src=\"/bizon-blanco-128.png\"]')?.naturalWidth === 128", "Logo en la barra lateral")
     n.evaluar("""
         sessionStorage.setItem('tbf-token', sessionStorage.getItem('bizon-token'));
         sessionStorage.removeItem('bizon-token');
@@ -249,7 +257,7 @@ def probar(navegador, api, motor, clave):
     n.texto("15.4710000 %", "tbody tr")
     n.comando("Emulation.setDeviceMetricsOverride", width=390, height=844, deviceScaleFactor=1, mobile=True)
     n.esperar("""(() => {
-        const logo = [...document.querySelectorAll('img[src="/bizon-lima-128.png"]')].find(i => i.width === 28);
+        const logo = [...document.querySelectorAll('img[src="/bizon-blanco-128.png"]')].find(i => i.width === 28);
         return logo?.naturalWidth === 128 && logo.getBoundingClientRect().left >= 0;
     })()""", "Logo visible en la cabecera móvil")
     n.esperar("""Array.from(document.querySelectorAll('dd')).some(e => e.offsetWidth > 0 && e.innerText === '114.6800000 %')""",
@@ -288,7 +296,7 @@ def probar(navegador, api, motor, clave):
     n.boton("Nuevo producto")
     for selector, valor in {
         "#codigo": "NAV01", "#nombre": "Producto navegador", "#precio_contado": "9.00", "#precio_lista": "10.00",
-        "#imagen_url": n.url + "/bizon-lima-128.png",
+        "#imagen_url": n.url + "/bizon-blanco-128.png",
     }.items():
         n.llenar(selector, valor)
     n.opcion("#unidad_id", "Unidad")
