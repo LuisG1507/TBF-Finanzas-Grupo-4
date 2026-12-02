@@ -1,6 +1,6 @@
 /*
   El marco de la aplicación.
-    escenario → el fondo con degradado (lo pinta body::before, ver global.css)
+    escenario → el fondo general (ver global.css)
     marco     → el rectángulo redondeado y translúcido que lo contiene todo
     lateral   → la barra lateral flotante
     panel     → barra superior + contenido de la página
@@ -207,14 +207,20 @@
   }
 
   .marcaMovil {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     flex: 1;
     min-width: 0;
-    overflow: hidden;
     font-size: 15px;
     font-weight: 600;
     letter-spacing: -0.01em;
-    text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .marcaMovil img {
+    flex: none;
+    border-radius: 8px;
   }
 
   .temaEscritorio {

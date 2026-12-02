@@ -17,9 +17,7 @@ export function BarraLateral({ alNavegar }: BarraLateralProps) {
   return (
     <aside className={styles.barra} aria-label="Menú principal">
       <div className={styles.marca}>
-        <span className={styles.marcaIcono}>
-          <Icono nombre="cuaderno" tamano={21} grosor={1.9} />
-        </span>
+        <img className={styles.marcaIcono} src="/bizon-lima-128.png" alt="" width={38} height={38} />
         <span className={styles.marcaTexto}>
           <span className={styles.marcaNombre}>{NOMBRE_APLICACION}</span>
           <span className={styles.marcaDetalle}>{sesion.tiendaNombre ?? 'Plataforma'}</span>

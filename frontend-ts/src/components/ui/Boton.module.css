@@ -60,7 +60,7 @@
 
 .suave {
   background: var(--color-acento-suave);
-  color: var(--color-exito);
+  color: var(--color-acento);
 }
 
 .suave:hover:not(:disabled) {

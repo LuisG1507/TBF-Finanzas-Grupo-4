@@ -27,16 +27,6 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-/* El degradado verde queda fijo detrás de todo: es lo que se ve a través del vidrio esmerilado */
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  background: var(--fondo-brillo);
-  pointer-events: none;
-}
-
 h1,
 h2,
 h3,

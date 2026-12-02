@@ -1,4 +1,4 @@
-"""Verifica que el sistema da lo mismo que los ejercicios resueltos en clase.
+"""Verifica que el sistema da lo mismo que los ejercicios de clase y de práctica.
 
 Lee `casos_clase.json` (entradas del ejercicio + resultado esperado, tomado del Excel o de las
 diapositivas del curso), llama a la API REAL por HTTP y compara campo por campo.
@@ -51,9 +51,10 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--url", default="http://127.0.0.1:8000/api/v1")
     ap.add_argument("--solo", nargs="*", help="ids de casos a correr (por defecto todos)")
+    ap.add_argument("--archivo", choices=(ARCHIVO.name, "casos_practica.json"), default=ARCHIVO.name)
     args = ap.parse_args()
 
-    casos = json.loads(ARCHIVO.read_text(encoding="utf-8"))["casos"]
+    casos = json.loads(ARCHIVO.with_name(args.archivo).read_text(encoding="utf-8"))["casos"]
     if args.solo:
         casos = [c for c in casos if c["id"] in args.solo]
 
@@ -61,7 +62,8 @@ def main() -> int:
     casos_con_diferencia = []
     for caso in casos:
         print(f"\n[{caso['id']}] {caso['titulo']}")
-        print(f"    fuente: {caso['fuente']}")
+        if caso.get("fuente"):
+            print(f"    fuente: {caso['fuente']}")
         respuesta = llamar(args.url.rstrip("/"), caso["endpoint"], caso["entrada"])
         if "__error__" in respuesta:
             print(f"    ERROR {respuesta['__error__']}")
@@ -78,14 +80,14 @@ def main() -> int:
             coinciden += ok
             caso_ok &= ok
             marca = "OK " if ok else "DIF"
-            print(f"    {marca} {esp['campo']:<28} sistema={obtenido:>18}  clase={esperado:>18}  dif={diferencia:.7f}")
+            print(f"    {marca} {esp['campo']:<28} sistema={obtenido:>18}  esperado={esperado:>18}  dif={diferencia:.7f}")
             if esp.get("nota"):
                 print(f"        nota: {esp['nota']}")
         if not caso_ok:
             casos_con_diferencia.append(caso["id"])
 
     print("\n" + "=" * 70)
-    print(f"{coinciden} de {total} valores coinciden con la clase ({len(casos)} ejercicios).")
+    print(f"{coinciden} de {total} valores coinciden con lo esperado ({len(casos)} ejercicios).")
     if casos_con_diferencia:
         print("Con diferencias:", ", ".join(casos_con_diferencia))
         return 1

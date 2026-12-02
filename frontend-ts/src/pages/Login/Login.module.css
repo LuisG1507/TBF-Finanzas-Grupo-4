@@ -26,38 +26,18 @@
   box-shadow: var(--sombra-marco);
 }
 
-/* ---------- Panel de presentación: verde de la marca ---------- */
+/* ---------- Panel de presentación ---------- */
 
 .presentacion {
-  --color-barra: var(--fondo-destacado);
-  --color-barra-borde: rgba(255, 255, 255, 0.14);
-  --color-barra-texto: #ffffff;
-  --color-barra-texto-secundario: rgba(255, 255, 255, 0.8);
-  --color-barra-acento: #bff0cf;
-  position: relative;
   display: flex;
   flex-direction: column;
   min-height: 580px;
   padding: 28px;
   overflow: hidden;
-  border: 1px solid var(--color-barra-borde);
+  border: 1px solid var(--color-destacado-borde);
   border-radius: 26px;
-  background: var(--color-barra);
-  color: var(--color-barra-texto);
-  box-shadow:
-    var(--sombra-barra),
-    0 1px 0 rgba(255, 255, 255, 0.07) inset;
-  backdrop-filter: blur(28px) saturate(170%);
-  -webkit-backdrop-filter: blur(28px) saturate(170%);
-}
-
-/* Resplandor verde en la esquina, puramente decorativo */
-.presentacion::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(30rem 22rem at 112% 112%, rgba(255, 255, 255, 0.1), transparent 62%);
-  pointer-events: none;
+  background: var(--fondo-destacado);
+  color: var(--color-destacado-texto);
 }
 
 .marca {
@@ -67,28 +47,17 @@
 }
 
 .marcaIcono {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 42px;
-  height: 42px;
+  flex: none;
   border-radius: 13px;
-  background: #ffffff;
-  color: #166534;
-  box-shadow:
-    0 8px 18px -8px rgba(34, 160, 90, 0.6),
-    0 1px 0 rgba(255, 255, 255, 0.35) inset;
 }
 
 .marcaNombre {
-  font-size: 16px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
 }
 
 .mensaje {
-  position: relative;
-  z-index: 1;
   margin-top: auto;
 }
 
@@ -104,7 +73,7 @@
   max-width: 36ch;
   margin-top: var(--espacio-4);
   font-size: 15px;
-  color: var(--color-barra-texto-secundario);
+  color: var(--color-destacado-texto-secundario);
 }
 
 .ventajas {
@@ -133,7 +102,7 @@
   height: 34px;
   border-radius: 11px;
   background: rgba(255, 255, 255, 0.09);
-  color: var(--color-barra-acento);
+  color: var(--color-destacado-brillo);
 }
 
 /* ---------- Formulario ---------- */
@@ -199,17 +168,26 @@
 
   .presentacion {
     min-height: 0;
-    padding: 22px;
+    padding: 18px;
     border-radius: 22px;
   }
 
+  .marcaIcono {
+    width: 44px;
+    height: 44px;
+  }
+
   .mensaje {
-    margin-top: var(--espacio-6);
+    margin-top: var(--espacio-4);
   }
 
   .lema {
     max-width: none;
-    font-size: 30px;
+    font-size: 28px;
+  }
+
+  .bajada {
+    margin-top: var(--espacio-3);
   }
 
   /* En el teléfono el formulario tiene que quedar a la vista: la lista de ventajas se omite */
@@ -218,29 +196,37 @@
   }
 
   .acceso {
-    padding: var(--espacio-5) var(--espacio-4) var(--espacio-4);
+    padding: 20px var(--espacio-4) var(--espacio-4);
   }
 
   .titulo {
     font-size: 26px;
   }
+
+  .formulario {
+    gap: var(--espacio-3);
+    margin-top: var(--espacio-5);
+  }
+
+  .presentacion .sello {
+    margin-top: var(--espacio-4);
+    padding-top: var(--espacio-3);
+  }
 }
 
 /* Sello de confianza al pie del panel de presentación */
 .sello {
-  position: relative;
-  z-index: 1;
   display: flex;
   align-items: center;
   gap: 10px;
   margin-top: var(--espacio-6);
   padding-top: var(--espacio-4);
-  border-top: 1px solid var(--color-barra-borde);
+  border-top: 1px solid var(--color-destacado-borde);
   font-size: 13px;
-  color: var(--color-barra-texto-secundario);
+  color: var(--color-destacado-texto-secundario);
 }
 
 .sello svg {
   flex: none;
-  color: var(--color-barra-acento);
+  color: var(--color-destacado-brillo);
 }

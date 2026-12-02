@@ -57,7 +57,11 @@ export function Clientes() {
   const cerrarHistorial = useCallback(() => setClienteHistorial(null), [])
   const [modalAbierto, setModalAbierto] = useState(false)
   const [monedaFormulario, setMonedaFormulario] = useState<Moneda['codigo_iso']>('PEN')
+  const [vigenciaFormulario, setVigenciaFormulario] = useState(hoyLima)
   const tope = useConsulta<TasaTope>(modalAbierto ? '/tasas-tope/vigente?moneda=' + monedaFormulario : null)
+  const topeAplicable = tope.datos && vigenciaFormulario >= tope.datos.vigente_desde
+    && (!tope.datos.vigente_hasta || vigenciaFormulario <= tope.datos.vigente_hasta)
+    ? tope.datos : undefined
   const [consulta, setConsulta] = useState('')
   const cerrarModal = useCallback(() => { setModalAbierto(false); setClienteCondicion(null) }, [])
 
@@ -76,6 +80,7 @@ export function Clientes() {
       dia_corte: Number(datos.get('dia_corte')),
       hora_corte: datos.get('hora_corte') || '00:00',
       dia_pago: Number(datos.get('dia_pago')),
+      vigente_desde: vigenciaFormulario,
     }
     void accion.ejecutar(async () => {
       if (clienteCondicion) {
@@ -116,7 +121,12 @@ export function Clientes() {
       titulo="Clientes"
       subtitulo="Quiénes tienen crédito en tu tienda y bajo qué condiciones."
       acciones={
-        <Boton icono="mas" onClick={() => { accion.limpiarError(); setMonedaFormulario('PEN'); setModalAbierto(true) }}>
+        <Boton icono="mas" onClick={() => {
+          accion.limpiarError()
+          setMonedaFormulario('PEN')
+          setVigenciaFormulario(hoyLima())
+          setModalAbierto(true)
+        }}>
           Nuevo cliente
         </Boton>
       }
@@ -204,6 +214,7 @@ export function Clientes() {
                             accion.limpiarError()
                             setClienteCondicion(cliente)
                             setMonedaFormulario(condicion?.moneda.codigo_iso ?? 'PEN')
+                            setVigenciaFormulario(hoyLima())
                             setModalAbierto(true)
                           }}>
                             Cambiar condiciones
@@ -241,7 +252,7 @@ export function Clientes() {
       {modalAbierto && (
         <Modal
           titulo={clienteCondicion ? 'Cambiar condiciones' : 'Nuevo cliente'}
-          descripcion="Sus condiciones de crédito se aplican a las compras que haga desde hoy."
+          descripcion="Las condiciones de crédito se aplican a las compras desde su fecha de vigencia."
           onCerrar={cerrarModal}
           ancho={700}
         >
@@ -273,11 +284,13 @@ export function Clientes() {
                 <Campo etiqueta="Correo" ayuda="Opcional. Correo de contacto." htmlFor="email">
                   <input id="email" name="email" type="email" className="campo-entrada" />
                 </Campo>
-                <Campo etiqueta="Dirección" htmlFor="direccion"><input id="direccion" name="direccion" className="campo-entrada" /></Campo>
+                <Campo etiqueta="Dirección" ayuda="Opcional. Dirección de contacto del cliente." htmlFor="direccion">
+                  <input id="direccion" name="direccion" className="campo-entrada" />
+                </Campo>
                 <Campo etiqueta="Usuario" ayuda="Si lo dejas vacío, se usará su número de documento." htmlFor="usuario">
                   <input id="usuario" name="usuario" className="campo-entrada" autoComplete="off" />
                 </Campo>
-                <Campo etiqueta="Contraseña inicial" obligatorio htmlFor="password">
+                <Campo etiqueta="Contraseña inicial" ayuda="Debe tener al menos 8 caracteres. El cliente la usará para ingresar." obligatorio htmlFor="password">
                   <input id="password" name="password" type="password" minLength={8} required autoComplete="new-password" className="campo-entrada" />
                 </Campo>
               </div>
@@ -289,7 +302,7 @@ export function Clientes() {
                 <p className={formulario.seccionDescripcion}>Es la que se cobra siempre, por el hecho de otorgar el crédito.</p>
               </div>
               <CamposDeTasa sufijo="comp" nombreTasa="tasa_compensatoria" inicial={actual?.tasa_compensatoria}
-                tope={tope.datos?.compensatoria_max_pct} cargandoTope={tope.cargando} />
+                tope={topeAplicable?.compensatoria_max_pct} cargandoTope={tope.cargando} />
             </div>
 
             <div className={formulario.seccion}>
@@ -300,13 +313,13 @@ export function Clientes() {
                 </p>
               </div>
               <CamposDeTasa sufijo="mora" nombreTasa="tasa_moratoria" inicial={actual?.tasa_moratoria}
-                tope={tope.datos?.moratoria_max_pct} cargandoTope={tope.cargando} />
+                tope={topeAplicable?.moratoria_max_pct} cargandoTope={tope.cargando} />
             </div>
 
             <div className={formulario.seccion}>
               <p className={formulario.seccionTitulo}>Condiciones del crédito</p>
               <div className={formulario.rejilla2}>
-                <Campo etiqueta="Moneda" obligatorio htmlFor="moneda">
+                <Campo etiqueta="Moneda" ayuda="Moneda en la que se registran la deuda y los pagos del cliente." obligatorio htmlFor="moneda">
                   <select id="moneda" name="moneda" className="campo-entrada" value={monedaFormulario}
                     onChange={(evento) => setMonedaFormulario(evento.target.value as Moneda['codigo_iso'])}>
                     {(monedas.datos ?? []).map((moneda) => <option key={moneda.codigo_iso} value={moneda.codigo_iso}>{moneda.codigo_iso} ({moneda.simbolo})</option>)}
@@ -344,10 +357,17 @@ export function Clientes() {
               </div>
             </div>
 
-            {clienteCondicion && <p className={formulario.seccionDescripcion}>Los cambios rigen desde {formatearFecha(hoyLima())}.</p>}
-            <Campo etiqueta="Hora de cierre" ayuda="Hora de Lima. Las compras después de esta hora pasan al mes siguiente." htmlFor="hora_corte">
-              <input id="hora_corte" name="hora_corte" type="time" className="campo-entrada" defaultValue={actual?.hora_corte.slice(0, 5) ?? '00:00'} />
-            </Campo>
+            <div className={formulario.rejilla2}>
+              <Campo etiqueta="Hora de cierre" ayuda="Hora de Lima. Las compras después de esta hora pasan al mes siguiente." htmlFor="hora_corte">
+                <input id="hora_corte" name="hora_corte" type="time" className="campo-entrada" defaultValue={actual?.hora_corte.slice(0, 5) ?? '00:00'} />
+              </Campo>
+              <Campo etiqueta="Vigente desde" obligatorio htmlFor="vigente_desde" ayuda={actual
+                ? 'Elige una fecha entre el inicio de la condición vigente y hoy.'
+                : 'Indica desde cuándo rige el acuerdo. Usa la fecha pactada si el cliente ya compraba a crédito.'}>
+                <input id="vigente_desde" name="vigente_desde" type="date" className="campo-entrada" value={vigenciaFormulario}
+                  min={actual?.vigente_desde} max={hoyLima()} required onChange={(evento) => setVigenciaFormulario(evento.target.value)} />
+              </Campo>
+            </div>
             <div className={formulario.acciones}>
               <Boton variante="secundario" onClick={cerrarModal}>
                 Cancelar
@@ -378,7 +398,7 @@ function CamposDeTasa({ sufijo, nombreTasa, inicial, tope, cargandoTope }: Campo
   const idCapitalizacion = `capitaliz_${sufijo}_dias`
   const ayudaTope = tope
     ? 'Tope vigente equivalente a ' + formatearTasa(tope) + ' efectivo anual.'
-    : (cargandoTope ? 'Consultando el tope vigente.' : 'El tope vigente no está disponible.')
+    : (cargandoTope ? 'Consultando el tope vigente.' : 'Al guardar se verifica el tope para la fecha elegida.')
 
   return (
     <div className={formulario.rejilla2}>

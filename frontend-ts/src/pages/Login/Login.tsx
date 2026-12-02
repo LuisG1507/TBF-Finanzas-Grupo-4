@@ -38,9 +38,7 @@ export function Login() {
       <div className={styles.marco}>
         <section className={styles.presentacion} aria-label={NOMBRE_APLICACION}>
           <div className={styles.marca}>
-            <span className={styles.marcaIcono}>
-              <Icono nombre="cuaderno" tamano={22} grosor={1.9} />
-            </span>
+            <img className={styles.marcaIcono} src="/bizon-lima-128.png" alt="" width={52} height={52} />
             <span className={styles.marcaNombre}>{NOMBRE_APLICACION}</span>
           </div>
 

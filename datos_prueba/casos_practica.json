@@ -1,0 +1,473 @@
+{
+  "descripcion": "Ejercicios de práctica propios, del tipo que se resuelve en el curso: conversión de tasas, TIR (con el cálculo de TCEA) y cronograma francés de un bono después de la gracia parcial. Los valores esperados salen de las fórmulas, calculadas por separado del sistema. Los verifica verificar_casos.py --archivo casos_practica.json contra la API real.",
+  "casos": [
+    {
+      "id": "PR-TC-01",
+      "grupo": "Conversión de tasas",
+      "titulo": "TEB 1.6 % a TEA",
+      "endpoint": "/finanzas/conversion-tasas",
+      "entrada": {
+        "tipo_origen": "EFECTIVA",
+        "tasa_pct": "1.6",
+        "plazo_origen": "BIMESTRAL",
+        "tipo_destino": "EFECTIVA",
+        "plazo_destino": "ANUAL"
+      },
+      "esperado": [
+        {
+          "campo": "tasa_resultado_pct",
+          "valor": "9.9922909",
+          "tol": "0.0000001"
+        }
+      ]
+    },
+    {
+      "id": "PR-TC-02",
+      "grupo": "Conversión de tasas",
+      "titulo": "TNA 8 % capitalizable quincenalmente a TEA",
+      "endpoint": "/finanzas/conversion-tasas",
+      "entrada": {
+        "tipo_origen": "NOMINAL",
+        "tasa_pct": "8",
+        "plazo_origen": "ANUAL",
+        "tipo_destino": "EFECTIVA",
+        "plazo_destino": "ANUAL",
+        "capitalizacion_origen": "QUINCENAL"
+      },
+      "esperado": [
+        {
+          "campo": "tasa_resultado_pct",
+          "valor": "8.3142959",
+          "tol": "0.0000001"
+        }
+      ]
+    },
+    {
+      "id": "PR-TC-03",
+      "grupo": "Conversión de tasas",
+      "titulo": "TNA 5 % capitalizable diariamente a TEA",
+      "endpoint": "/finanzas/conversion-tasas",
+      "entrada": {
+        "tipo_origen": "NOMINAL",
+        "tasa_pct": "5",
+        "plazo_origen": "ANUAL",
+        "tipo_destino": "EFECTIVA",
+        "plazo_destino": "ANUAL",
+        "capitalizacion_origen": "DIARIA"
+      },
+      "esperado": [
+        {
+          "campo": "tasa_resultado_pct",
+          "valor": "5.1267446",
+          "tol": "0.0000001"
+        }
+      ]
+    },
+    {
+      "id": "PR-TC-04",
+      "grupo": "Conversión de tasas",
+      "titulo": "TNA 9 % capitalizable diariamente a TEA",
+      "endpoint": "/finanzas/conversion-tasas",
+      "entrada": {
+        "tipo_origen": "NOMINAL",
+        "tasa_pct": "9",
+        "plazo_origen": "ANUAL",
+        "tipo_destino": "EFECTIVA",
+        "plazo_destino": "ANUAL",
+        "capitalizacion_origen": "DIARIA"
+      },
+      "esperado": [
+        {
+          "campo": "tasa_resultado_pct",
+          "valor": "9.4161976",
+          "tol": "0.0000001"
+        }
+      ]
+    },
+    {
+      "id": "PR-TC-05",
+      "grupo": "Conversión de tasas",
+      "titulo": "TNA 11 % capitalizable diariamente a TEA",
+      "endpoint": "/finanzas/conversion-tasas",
+      "entrada": {
+        "tipo_origen": "NOMINAL",
+        "tasa_pct": "11",
+        "plazo_origen": "ANUAL",
+        "tipo_destino": "EFECTIVA",
+        "plazo_destino": "ANUAL",
+        "capitalizacion_origen": "DIARIA"
+      },
+      "esperado": [
+        {
+          "campo": "tasa_resultado_pct",
+          "valor": "11.6259315",
+          "tol": "0.0000001"
+        }
+      ]
+    },
+    {
+      "id": "PR-TC-06",
+      "grupo": "Conversión de tasas",
+      "titulo": "TEM 1.25 % a TEA",
+      "endpoint": "/finanzas/conversion-tasas",
+      "entrada": {
+        "tipo_origen": "EFECTIVA",
+        "tasa_pct": "1.25",
+        "plazo_origen": "MENSUAL",
+        "tipo_destino": "EFECTIVA",
+        "plazo_destino": "ANUAL"
+      },
+      "esperado": [
+        {
+          "campo": "tasa_resultado_pct",
+          "valor": "16.0754518",
+          "tol": "0.0000001"
+        }
+      ]
+    },
+    {
+      "id": "PR-TC-07",
+      "grupo": "Conversión de tasas",
+      "titulo": "TNA 8 % capitalizable mensualmente a TEA",
+      "endpoint": "/finanzas/conversion-tasas",
+      "entrada": {
+        "tipo_origen": "NOMINAL",
+        "tasa_pct": "8",
+        "plazo_origen": "ANUAL",
+        "tipo_destino": "EFECTIVA",
+        "plazo_destino": "ANUAL",
+        "capitalizacion_origen": "MENSUAL"
+      },
+      "esperado": [
+        {
+          "campo": "tasa_resultado_pct",
+          "valor": "8.2999507",
+          "tol": "0.0000001"
+        }
+      ]
+    },
+    {
+      "id": "PR-TC-08",
+      "grupo": "Conversión de tasas",
+      "titulo": "TNA 8 % capitalizable mensualmente a tasa efectiva de 120 días (TEC)",
+      "endpoint": "/finanzas/conversion-tasas",
+      "entrada": {
+        "tipo_origen": "NOMINAL",
+        "tasa_pct": "8",
+        "plazo_origen": "ANUAL",
+        "tipo_destino": "EFECTIVA",
+        "plazo_destino": "CUATRIMESTRAL",
+        "capitalizacion_origen": "MENSUAL"
+      },
+      "esperado": [
+        {
+          "campo": "tasa_resultado_pct",
+          "valor": "2.6934520",
+          "tol": "0.0000001"
+        }
+      ]
+    },
+    {
+      "id": "PR-TC-09",
+      "grupo": "Conversión de tasas",
+      "titulo": "TNM 1.2 % capitalizable diariamente a TEA",
+      "endpoint": "/finanzas/conversion-tasas",
+      "entrada": {
+        "tipo_origen": "NOMINAL",
+        "tasa_pct": "1.2",
+        "plazo_origen": "MENSUAL",
+        "tipo_destino": "EFECTIVA",
+        "plazo_destino": "ANUAL",
+        "capitalizacion_origen": "DIARIA"
+      },
+      "esperado": [
+        {
+          "campo": "tasa_resultado_pct",
+          "valor": "15.4850857",
+          "tol": "0.0000001"
+        }
+      ]
+    },
+    {
+      "id": "PR-TC-10",
+      "grupo": "Conversión de tasas",
+      "titulo": "TNA 5 % capitalizable mensualmente a TES",
+      "endpoint": "/finanzas/conversion-tasas",
+      "entrada": {
+        "tipo_origen": "NOMINAL",
+        "tasa_pct": "5",
+        "plazo_origen": "ANUAL",
+        "tipo_destino": "EFECTIVA",
+        "plazo_destino": "SEMESTRAL",
+        "capitalizacion_origen": "MENSUAL"
+      },
+      "esperado": [
+        {
+          "campo": "tasa_resultado_pct",
+          "valor": "2.5261868",
+          "tol": "0.0000001"
+        }
+      ]
+    },
+    {
+      "id": "PR-TIR-01",
+      "grupo": "TIR con el motor de TCEA",
+      "titulo": "Camioneta de reparto: inversión S/ 12,400 y 5 flujos anuales crecientes",
+      "endpoint": "/finanzas/tcea",
+      "entrada": {
+        "monto_recibido": "12400.00",
+        "pagos": [
+          {
+            "monto": "3900.00",
+            "dias": 360
+          },
+          {
+            "monto": "4100.00",
+            "dias": 720
+          },
+          {
+            "monto": "4300.00",
+            "dias": 1080
+          },
+          {
+            "monto": "4500.00",
+            "dias": 1440
+          },
+          {
+            "monto": "4700.00",
+            "dias": 1800
+          }
+        ]
+      },
+      "esperado": [
+        {
+          "campo": "tcea_pct",
+          "valor": "20.8635984",
+          "tol": "0.0000001",
+          "nota": "La TCEA es la TIR anual de los flujos (año de 360 días): con pagos cada 360 días coincide con la TIR."
+        }
+      ]
+    },
+    {
+      "id": "PR-TIR-02",
+      "grupo": "TIR con el motor de TCEA",
+      "titulo": "Flujo diferencial entre dos equipos: S/ 6,800 y 5 flujos anuales",
+      "endpoint": "/finanzas/tcea",
+      "entrada": {
+        "monto_recibido": "6800.00",
+        "pagos": [
+          {
+            "monto": "1450.00",
+            "dias": 360
+          },
+          {
+            "monto": "1650.00",
+            "dias": 720
+          },
+          {
+            "monto": "1850.00",
+            "dias": 1080
+          },
+          {
+            "monto": "2050.00",
+            "dias": 1440
+          },
+          {
+            "monto": "2250.00",
+            "dias": 1800
+          }
+        ]
+      },
+      "esperado": [
+        {
+          "campo": "tcea_pct",
+          "valor": "10.3677461",
+          "tol": "0.0000001",
+          "nota": "La TCEA es la TIR anual de los flujos (año de 360 días): con pagos cada 360 días coincide con la TIR."
+        }
+      ]
+    },
+    {
+      "id": "PR-TIR-03",
+      "grupo": "TIR con el motor de TCEA",
+      "titulo": "Impresora industrial: S/ 4,900 y 4 flujos anuales",
+      "endpoint": "/finanzas/tcea",
+      "entrada": {
+        "monto_recibido": "4900.00",
+        "pagos": [
+          {
+            "monto": "1600.00",
+            "dias": 360
+          },
+          {
+            "monto": "1700.00",
+            "dias": 720
+          },
+          {
+            "monto": "1800.00",
+            "dias": 1080
+          },
+          {
+            "monto": "1900.00",
+            "dias": 1440
+          }
+        ]
+      },
+      "esperado": [
+        {
+          "campo": "tcea_pct",
+          "valor": "15.4555221",
+          "tol": "0.0000001",
+          "nota": "La TCEA es la TIR anual de los flujos (año de 360 días): con pagos cada 360 días coincide con la TIR."
+        }
+      ]
+    },
+    {
+      "id": "PR-TIR-04",
+      "grupo": "TIR con el motor de TCEA",
+      "titulo": "Ampliación de local: S/ 180,000 y 5 flujos anuales decrecientes",
+      "endpoint": "/finanzas/tcea",
+      "entrada": {
+        "monto_recibido": "180000.00",
+        "pagos": [
+          {
+            "monto": "75000.00",
+            "dias": 360
+          },
+          {
+            "monto": "65000.00",
+            "dias": 720
+          },
+          {
+            "monto": "55000.00",
+            "dias": 1080
+          },
+          {
+            "monto": "45000.00",
+            "dias": 1440
+          },
+          {
+            "monto": "35000.00",
+            "dias": 1800
+          }
+        ]
+      },
+      "esperado": [
+        {
+          "campo": "tcea_pct",
+          "valor": "18.6220099",
+          "tol": "0.0000001",
+          "nota": "La TCEA es la TIR anual de los flujos (año de 360 días): con pagos cada 360 días coincide con la TIR."
+        }
+      ]
+    },
+    {
+      "id": "PR-FR-01",
+      "grupo": "Método francés",
+      "titulo": "Bono de VN S/ 4,000, TNA 5 % cap. mensual, cupón semestral: 4 cuotas francesas tras la gracia parcial",
+      "endpoint": "/finanzas/frances",
+      "entrada": {
+        "capital": "4000.00",
+        "tipo_tasa": "NOMINAL",
+        "tasa_pct": "5",
+        "plazo_tasa": "ANUAL",
+        "capitalizacion": "MENSUAL",
+        "periodo_pago": "SEMESTRAL",
+        "num_cuotas": 4,
+        "dias_gracia": 0
+      },
+      "esperado": [
+        {
+          "campo": "tep_pct",
+          "valor": "2.5261868",
+          "tol": "0.0000001"
+        },
+        {
+          "campo": "cronograma.0.interes",
+          "valor": "101.05",
+          "tol": "0.01",
+          "nota": "Igual al cupón de cada período de gracia parcial (TEP × VN)."
+        },
+        {
+          "campo": "cuota",
+          "valor": "1063.94",
+          "tol": "0.01"
+        },
+        {
+          "campo": "cronograma.0.amortizacion",
+          "valor": "962.89",
+          "tol": "0.01"
+        },
+        {
+          "campo": "cronograma.0.saldo_final",
+          "valor": "3037.11",
+          "tol": "0.01"
+        },
+        {
+          "campo": "cronograma.1.interes",
+          "valor": "76.72",
+          "tol": "0.01"
+        },
+        {
+          "campo": "cronograma.3.saldo_final",
+          "valor": "0",
+          "tol": "0.01"
+        }
+      ]
+    },
+    {
+      "id": "PR-FR-02",
+      "grupo": "Método francés",
+      "titulo": "Bono de VN S/ 2,000, TNA 8 % cap. mensual, cupón cada 120 días: 4 cuotas francesas tras la gracia parcial",
+      "endpoint": "/finanzas/frances",
+      "entrada": {
+        "capital": "2000.00",
+        "tipo_tasa": "NOMINAL",
+        "tasa_pct": "8",
+        "plazo_tasa": "ANUAL",
+        "capitalizacion": "MENSUAL",
+        "periodo_pago": "CUATRIMESTRAL",
+        "num_cuotas": 4,
+        "dias_gracia": 0
+      },
+      "esperado": [
+        {
+          "campo": "tep_pct",
+          "valor": "2.6934520",
+          "tol": "0.0000001"
+        },
+        {
+          "campo": "cronograma.0.interes",
+          "valor": "53.87",
+          "tol": "0.01",
+          "nota": "Igual al cupón de cada período de gracia parcial (TEP × VN)."
+        },
+        {
+          "campo": "cuota",
+          "valor": "534.12",
+          "tol": "0.01"
+        },
+        {
+          "campo": "cronograma.0.amortizacion",
+          "valor": "480.25",
+          "tol": "0.01"
+        },
+        {
+          "campo": "cronograma.0.saldo_final",
+          "valor": "1519.75",
+          "tol": "0.01"
+        },
+        {
+          "campo": "cronograma.1.interes",
+          "valor": "40.93",
+          "tol": "0.01"
+        },
+        {
+          "campo": "cronograma.3.saldo_final",
+          "valor": "0",
+          "tol": "0.01"
+        }
+      ]
+    }
+  ]
+}
