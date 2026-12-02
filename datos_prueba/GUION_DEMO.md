@@ -1,6 +1,6 @@
 # Guion de demostración
 
-Flujo para mostrar al profesor que Bizon calcula lo mismo que las fórmulas del curso. La clienta tiene como tasa compensatoria una **efectiva bimestral (TEB) de 1.6 %**, cuya TEA es **9.9922909 %**. Todos los valores de esta guía salen de `python -m datos_prueba.pruebas_http.flujo_demo`, que corre el mismo flujo por la API y compara cada cifra con la fórmula del curso calculada por separado: **58 comprobaciones, todas correctas**.
+Flujo para mostrar al profesor que Bizon calcula lo mismo que las fórmulas del curso. La clienta tiene como tasa compensatoria una **efectiva bimestral (TEB) de 1.6 %**, cuya TEA es **9.9922909 %**. Todos los valores de esta guía salen de `python -m datos_prueba.pruebas_http.flujo_demo`, que corre el mismo flujo por la API y compara cada cifra con la fórmula del curso calculada por separado.
 
 Antes de la exposición, conviene correr también la verificación de ejercicios de práctica (ver al final).
 
@@ -48,7 +48,7 @@ Entrar con el administrador del sistema → **Tiendas** → **Nueva tienda**: RU
 | 2 | 26/11/2026 | 5.35 | 334.30 | 339.65 | 336.95 |
 | 3 | 26/12/2026 | 2.68 | 336.95 | 339.63 | 0.00 |
 
-**Qué decir:** sin comisiones ni seguros, la TCEA debe ser la TEA de la tasa pactada; la del sistema solo se aparta en milésimas porque las cuotas se cobran redondeadas a céntimos. Luego **Registrar compra**.
+**Qué decir:** sin comisiones ni seguros, la TCEA debe ser la TEA de la tasa pactada; la del sistema solo se aparta en milésimas porque las cuotas se cobran redondeadas a céntimos. Si Carmen tiene la aceptación pendiente, entra como ella en **Mi cuenta → Revisar y aceptar**, marca las dos casillas y confirma. Vuelve a la sesión de la bodega, pulsa **Volver a simular** y luego **Registrar compra**.
 
 ### 4. Estados de cuenta
 **Estados de cuenta** → **Generar estados** para setiembre (no emite nada: la primera cuota vence en octubre) y luego para octubre. El de octubre trae la primera cuota: **S/ 339.65**, a pagar hasta el 26/10/2026.

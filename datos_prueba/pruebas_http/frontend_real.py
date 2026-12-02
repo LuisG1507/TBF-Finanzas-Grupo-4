@@ -14,8 +14,7 @@ from tempfile import TemporaryDirectory
 from threading import Thread
 from time import monotonic, sleep
 from unittest.mock import patch
-from urllib.parse import urlencode
-from urllib.request import Request, urlopen
+from urllib.request import urlopen
 from uuid import uuid4
 
 import uvicorn
@@ -31,6 +30,7 @@ from app.db.seeds import cargar_seeds
 from app.db.sesion import SesionLocal
 from app.main import app
 from app.models import Cliente, Compra, EstadoCuenta, Pago, Producto, Tienda, Usuario
+from datos_prueba.pruebas_http.flujo_completo import Api
 
 RAIZ = Path(__file__).resolve().parents[2]
 NAVEGADOR = Path(os.environ.get("TBF_NAVEGADOR", r"C:\Program Files\Google\Chrome\Application\chrome.exe"))
@@ -194,9 +194,7 @@ def iniciar_servidores(recursos):
 
 
 def preparar_cliente_retroactivo(api, usuario, clave):
-    login = Request(api + "/api/v1/auth/login", data=urlencode({"username": usuario, "password": clave}).encode())
-    with urlopen(login, timeout=5) as respuesta:
-        token = json.load(respuesta)["access_token"]
+    token = api.iniciar_sesion(usuario, clave, "ADMIN_NEG")
     datos = {
         "tipo_documento": "DNI", "numero_documento": "98989801", "nombres": "Nora", "apellidos": "Navegador",
         "password": clave,
@@ -207,12 +205,8 @@ def preparar_cliente_retroactivo(api, usuario, clave):
             "tasa_moratoria": {"tipo": "NOMINAL", "tasa_pct": "12", "plazo_tasa": 360, "capitalizacion": 1},
         },
     }
-    solicitud = Request(api + "/api/v1/clientes", data=json.dumps(datos).encode(), headers={
-        "Content-Type": "application/json", "Authorization": f"Bearer {token}",
-    })
-    with urlopen(solicitud, timeout=5) as respuesta:
-        if respuesta.status != 201:
-            raise AssertionError("No se preparó el cliente para la compra retroactiva")
+    cliente = api.llamar("POST", "/clientes", 201, token=token, datos=datos)
+    api.aceptar_credito(api.iniciar_sesion(cliente["usuario"], clave, "CLIENTE"))
 
 
 def probar(navegador, api, motor, clave):
@@ -273,7 +267,8 @@ def probar(navegador, api, motor, clave):
 
     resultado_demo = operar_demo(motor_db=motor)
     assert "9 clientes" in resultado_demo
-    preparar_cliente_retroactivo(api, "negocio.frontend", clave)
+    api_control = Api(api)
+    preparar_cliente_retroactivo(api_control, "negocio.frontend", clave)
     n.entrar("negocio.frontend", clave, "Resumen")
     n.texto("Saldo por cobrar", "main")
     n.texto("S/", "main")
@@ -420,6 +415,11 @@ def probar(navegador, api, motor, clave):
         const tipo = Array.from(document.querySelectorAll('tbody td strong')).find(e => e.innerText === 'Gracia total');
         return tipo?.closest('td').getBoundingClientRect().right <= tipo.closest('table').parentElement.getBoundingClientRect().right;
     })()""", "El tipo de gracia se lee completo a 390 px")
+    n.texto("Condiciones pendientes de aceptar", "main")
+    n.esperar("""[...document.querySelectorAll('main button')].some(b => b.innerText === 'Registrar compra' && b.disabled)""",
+              "El negocio puede simular con condiciones pendientes, pero debe esperar para registrar")
+    api_control.aceptar_credito(api_control.iniciar_sesion("98989802", clave, "CLIENTE"))
+    n.boton("Volver a simular")
     n.boton("Registrar compra")
     n.texto("Compra registrada", "main")
     n.comando("Emulation.clearDeviceMetricsOverride")

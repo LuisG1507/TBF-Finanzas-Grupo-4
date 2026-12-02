@@ -121,6 +121,8 @@ def probar(api, clave):
             "tasa_moratoria": {"tipo": "NOMINAL", "tasa_pct": "10", "plazo_tasa": 360, "capitalizacion": 1},
         },
     })
+    titular = api.iniciar_sesion(cliente["usuario"], clave, "CLIENTE")
+    api.aceptar_credito(titular)
     conversion = api.llamar("POST", "/finanzas/conversion-tasas", datos={
         "tipo_origen": "EFECTIVA", "tasa_pct": "1.6", "plazo_origen": "BIMESTRAL", "tipo_destino": "EFECTIVA", "plazo_destino": "ANUAL"})
     tea = tea_de_la_teb()
@@ -178,7 +180,6 @@ def probar(api, clave):
                datos={"monto_pagado": puntual["total_exigible"], "fecha_pago": "2026-11-26"})
 
     # 6. Lo que ve la clienta.
-    titular = api.iniciar_sesion(cliente["usuario"], clave, "CLIENTE")
     compras = api.llamar("GET", "/mi-cuenta/compras", token=titular)
     api.comprobar([c["estado"] for c in compras[0]["cronograma"]] == ["PAGADA", "PAGADA", "PENDIENTE"],
                   "La clienta ve dos cuotas pagadas y la de diciembre pendiente")

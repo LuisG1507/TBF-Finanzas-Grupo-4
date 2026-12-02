@@ -96,6 +96,7 @@ class CreditoRespuesta(BaseModel):
     capital_pendiente: Decimal
     credito_disponible: Decimal
     excede_limite: bool
+    aceptacion_pendiente: bool
 
 
 class CompraRespuesta(BaseModel):

@@ -155,7 +155,7 @@ export interface Compra {
   estado: EstadoCompra | null
   items: DetalleCompra[]
   cronograma: Cuota[]
-  credito: Omit<CreditoDisponible, 'moneda'> & { excede_limite: boolean } | null
+  credito: Omit<CreditoDisponible, 'moneda'> & { excede_limite: boolean; aceptacion_pendiente: boolean } | null
 }
 
 export interface Cuota {

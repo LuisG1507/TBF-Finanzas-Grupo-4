@@ -69,6 +69,13 @@ class Api:
         self.comprobar(perfil["rol"] == rol and perfil["username"] == usuario, f"Identidad del rol {rol}")
         return token
 
+    def aceptar_credito(self, titular):
+        ruta = "/mi-cuenta/condiciones"
+        condicion = self.llamar("GET", ruta, token=titular)
+        return self.llamar("POST", ruta + "/aceptar", token=titular, datos={
+            "id_condicion": condicion["id_condicion"], "acepta_condiciones": True, "autoriza_datos": True,
+        })
+
 
 def inventario(motor):
     """Toma un inventario de las tablas compartidas que ya existen."""
@@ -117,15 +124,19 @@ def alta_tienda(api, sistema, ruc, nombre, usuario, clave):
     })["tienda"]
 
 
+def condicion_cliente(tasa_compensatoria=None):
+    return {
+        "moneda": "PEN", "limite_credito": "1000.00", "max_meses": 3,
+        "dia_corte": 20, "hora_corte": "18:00", "dia_pago": 26, "vigente_desde": "2026-09-01",
+        "tasa_compensatoria": tasa_compensatoria or {"tipo": "EFECTIVA", "tasa_pct": "3", "plazo_tasa": 30},
+        "tasa_moratoria": {"tipo": "NOMINAL", "tasa_pct": "12", "plazo_tasa": 360, "capitalizacion": 1},
+    }
+
+
 def alta_cliente(api, admin, documento, nombres, clave, tasa_compensatoria=None):
     return api.llamar("POST", "/clientes", 201, token=admin, datos={
         "tipo_documento": "DNI", "numero_documento": documento, "nombres": nombres, "apellidos": "Validación",
-        "password": clave, "condicion": {
-            "moneda": "PEN", "limite_credito": "1000.00", "max_meses": 3,
-            "dia_corte": 20, "hora_corte": "18:00", "dia_pago": 26, "vigente_desde": "2026-09-01",
-            "tasa_compensatoria": tasa_compensatoria or {"tipo": "EFECTIVA", "tasa_pct": "3", "plazo_tasa": 30},
-            "tasa_moratoria": {"tipo": "NOMINAL", "tasa_pct": "12", "plazo_tasa": 360, "capitalizacion": 1},
-        },
+        "password": clave, "condicion": condicion_cliente(tasa_compensatoria),
     })
 
 
@@ -157,11 +168,13 @@ def probar_flujo(api, clave):
     cliente = alta_cliente(api, admin, "98989801", "Nora", clave)
     ajeno = alta_cliente(api, otro_admin, "98989802", "Pablo", clave)
     cliente_id = cliente["id_cliente"]
+    titular = api.iniciar_sesion(cliente["usuario"], clave, "CLIENTE")
     api.llamar("GET", f"/clientes/{cliente_id}", 404, token=otro_admin)
 
     compra_base = {"cliente_id": cliente_id, "fecha_hora_compra": "2026-09-15T10:00:00",
                    "items": [{"producto_id": producto_id, "cantidad": "1"}]}
     compra_tres_cuotas = {**compra_base, "modalidad": "CUOTAS", "num_cuotas": 3}
+    compra_fin_mes = {**compra_base, "modalidad": "FIN_DE_MES"}
     previa = api.llamar("POST", "/compras/simular", token=admin, datos=compra_tres_cuotas)
     api.comprobar(previa["id_compra"] is None and not previa["credito"]["excede_limite"], "Simulación previa sin persistir")
     api.comprobar(previa["dias_gracia"] == 11 and previa["fecha_corte"] == "2026-09-20", "Once días de gracia del enunciado")
@@ -172,10 +185,18 @@ def probar_flujo(api, clave):
                   "Las cuotas comienzan el mes posterior al pago del ciclo")
     api.comprobar([D(c["monto_cuota"]) for c in cronograma] == [D("107.21"), D("107.21"), D("107.22")]
                   and D(cronograma[-1]["saldo_final"]) == 0, "La última cuota absorbe el céntimo de ajuste")
+    api.comprobar(previa["credito"]["aceptacion_pendiente"], "El plan se puede simular con aceptación pendiente")
+    for datos in (compra_tres_cuotas, compra_fin_mes):
+        rechazo = api.llamar("POST", "/compras", 409, token=admin, datos=datos)
+        api.comprobar("aceptar las condiciones vigentes" in rechazo["detail"], "La compra explica cómo desbloquear el registro")
+    api.comprobar(api.llamar("GET", "/mi-cuenta/compras", token=titular) == [], "Los intentos rechazados no crean deuda")
+    api.aceptar_credito(titular)
+    aceptada = api.llamar("POST", "/compras/simular", token=admin, datos=compra_tres_cuotas)
+    api.comprobar(not aceptada["credito"]["aceptacion_pendiente"], "La simulación reconoce la aceptación del titular")
     compra = api.llamar("POST", "/compras", 201, token=admin, datos=compra_tres_cuotas)
     api.comprobar(compra["cronograma"] == cronograma, "El registro conserva el cronograma simulado")
     api.comprobar(compra["tcea_pct"] == previa["tcea_pct"], "La compra registrada conserva la TCEA de la simulación")
-    fin_mes = api.llamar("POST", "/compras", 201, token=admin, datos={**compra_base, "modalidad": "FIN_DE_MES"})
+    fin_mes = api.llamar("POST", "/compras", 201, token=admin, datos=compra_fin_mes)
     api.comprobar(fin_mes["cronograma"] == [] and D(fin_mes["total_a_pagar"]) == D("303.27"), "Pago único a fin de mes")
     api.comprobar(D(fin_mes["tcea_pct"]) == D("42.5891343"), "TCEA para el pago único a 11 días")
     for operacion, flujos in ((compra, [(41, D("107.21")), (71, D("107.21")), (101, D("107.22"))]),
@@ -185,6 +206,12 @@ def probar_flujo(api, clave):
         api.comprobar(abs(valor_actual - D("300.00")) <= D("0.01"), "La TCEA descuenta los flujos al capital original")
     credito = api.llamar("GET", f"/clientes/{cliente_id}/credito-disponible", token=admin)
     api.comprobar(D(credito["credito_disponible"]) == D("396.73"), "Disponible después de las dos compras")
+
+    version_nueva = api.llamar("PUT", f"/clientes/{cliente_id}/condicion", token=admin, datos={
+        **condicion_cliente(), "vigente_desde": "2026-11-26", "limite_credito": "990",
+    })["condicion"]
+    api.comprobar(version_nueva["condiciones_aceptadas_en"] is None, "El cliente debe aceptar los cambios del acuerdo vigente")
+    api.llamar("POST", "/compras", 409, token=admin, datos=compra_fin_mes)
 
     sept = api.llamar("POST", "/estados-cuenta/generar", token=admin, datos={"anio": 2026, "mes": 9})
     api.comprobar(len(sept) == 1 and sept[0]["fecha_pago"] == "2026-09-26", "Estado del cierre de setiembre")
@@ -217,14 +244,13 @@ def probar_flujo(api, clave):
     api.llamar("POST", f"/pagos/estados-cuenta/{octu[0]['id_estado_cuenta']}", 201, token=admin,
               datos={"monto_pagado": "107.21", "fecha_pago": "2026-10-26"})
 
-    titular = api.iniciar_sesion(cliente["usuario"], clave, "CLIENTE")
     otro_cliente = api.iniciar_sesion(ajeno["usuario"], clave, "CLIENTE")
     api.llamar("GET", "/dashboard", 403, token=titular)
     api.llamar("GET", "/mi-cuenta/resumen", 403, token=admin)
     api.llamar("GET", "/mi-cuenta" + saldo_sept, 404, token=otro_cliente)
     estados = api.llamar("GET", "/mi-cuenta/estados-cuenta", token=titular)
     api.comprobar(len(estados) == 2 and all(e["cliente_id"] == cliente_id and e["estado"] == "PAGADO" for e in estados),
-                  "El titular ve sus estados pagados")
+                  "El titular ve sus estados pagados aunque el nuevo acuerdo esté pendiente")
     pagado = api.llamar("GET", "/mi-cuenta" + saldo_sept, token=titular)
     mora = next(linea for linea in pagado["detalles"] if linea["tipo_item"] == "INT_MORATORIO")
     api.comprobar(mora["concepto"] == "Intereses por mora" and mora["dias_transcurridos"] == 6 and D(mora["monto"]) == D("0.61"),

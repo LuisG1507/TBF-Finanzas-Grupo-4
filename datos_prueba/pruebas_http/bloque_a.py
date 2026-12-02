@@ -80,6 +80,14 @@ def crear_cliente(token, numero, condicion_credito):
     })
     return cliente["id_cliente"]
 
+def aceptar_credito(titular):
+    ruta = "/mi-cuenta/condiciones"
+    condicion = llamar("GET", ruta, token=titular)
+    llamar("POST", ruta + "/aceptar", token=titular, datos={
+        "id_condicion": condicion["id_condicion"], "acepta_condiciones": True, "autoriza_datos": True,
+    })
+
+
 def generar(mes, token):
     return llamar("POST", "/estados-cuenta/generar", datos={"anio": 2026, "mes": mes}, token=token)
 
@@ -133,6 +141,7 @@ try:
             sin_deuda = crear_cliente(admin, "99000002", condicion)
             cliente_otra_tienda = crear_cliente(otra_tienda, "99000003", condicion)
             titular, ajeno, externo = [login(n) for n in ("99000001", "99000002", "99000003")]
+            aceptar_credito(titular)
             unidad = llamar("GET", "/unidades-medida", token=admin)[0]["id_unidad"]
             producto = llamar("POST", "/productos", token=admin, esperado=201, datos={
                 "codigo": "EC01", "nombre": "Unidad prueba", "descripcion": "Para prueba",
@@ -194,6 +203,8 @@ try:
             llamar("PUT", f"/clientes/{cliente}/condicion", token=admin, datos={
                 **condicion, "dia_pago": 10, "vigente_desde": "2026-09-21",
             })
+            aceptar_credito(titular)
+            aceptar_credito(ajeno)
             nuevo_pacto = comprar("2026-10-10T12:00:00")
 
             reloj("2026-09-26T23:59:59")
@@ -287,6 +298,7 @@ try:
             reloj("2026-11-25T12:00:00")
             servicio_resumen.hoy_lima = lambda: datetime(2026, 11, 25).date()
             id_usd = crear_cliente(admin, "99000004", cond_usd)
+            aceptar_credito(login("99000004"))
             comprar("2026-11-10T12:00:00", comprador=id_usd)
             generar(11, admin)
             tablero = llamar("GET", "/dashboard", token=admin)

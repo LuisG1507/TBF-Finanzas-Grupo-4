@@ -91,6 +91,7 @@ export function NuevaCompra() {
   const disponible = creditoActual?.credito_disponible
   const total = previa?.monto_total
   const excedeLimite = Boolean(previa?.credito?.excede_limite)
+  const aceptacionPendiente = Boolean(previa?.credito?.aceptacion_pendiente)
   const usoConEstaCompra = sumarMontos([saldoPendiente ?? 0, total ?? 0])
   const cuotasValidas = modalidad !== 'CUOTAS' || (Number.isInteger(numCuotas) && numCuotas >= 1 && numCuotas <= condicion.max_meses)
   const graciasValidas = modalidad !== 'CUOTAS' || (
@@ -130,7 +131,7 @@ export function NuevaCompra() {
   }
 
   function registrarCompra() {
-    if (!previa || excedeLimite) return
+    if (!previa || excedeLimite || aceptacionPendiente) return
     void accion.ejecutar(async () => {
       const compra = await pedir<Compra>('/compras', {
         method: 'POST', cuerpo: { ...cuerpo, fecha_hora_compra: previa.fecha_hora_compra },
@@ -379,6 +380,11 @@ export function NuevaCompra() {
                 Esta compra supera el crédito disponible del cliente.
               </Aviso>
             )}
+            {aceptacionPendiente && (
+              <Aviso tono="alerta" titulo="Condiciones pendientes de aceptar">
+                Pide al cliente que las acepte en Mi cuenta. Luego vuelve a simular la compra para poder registrarla.
+              </Aviso>
+            )}
 
             {registrada && (
               <Aviso tono="exito" titulo="Compra registrada">
@@ -392,7 +398,7 @@ export function NuevaCompra() {
               disabled={lineas.length === 0 || modalidad === null || !cuotasValidas || !graciasValidas || accion.ocupado} onClick={simularCompra}>
               {accion.ocupado && !previa ? 'Simulando…' : previa ? 'Volver a simular' : 'Simular compra'}
             </Boton>
-            {previa && <Boton anchoCompleto disabled={excedeLimite || accion.ocupado} onClick={registrarCompra}>
+            {previa && <Boton anchoCompleto disabled={excedeLimite || aceptacionPendiente || accion.ocupado} onClick={registrarCompra}>
               {accion.ocupado ? 'Guardando…' : 'Registrar compra'}
             </Boton>}
           </div>

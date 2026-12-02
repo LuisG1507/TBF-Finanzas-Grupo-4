@@ -16,7 +16,7 @@ from app.models import (
 from app.models.enumeraciones import AccionBitacora, EntidadBitacora, RolCodigo
 from app.schemas.schemas_auth import UsuarioActual
 from app.schemas.schemas_catalogos import MarcaCrear, ProveedorCrear
-from app.schemas.schemas_clientes import AceptarCondicion, ClienteCrear
+from app.schemas.schemas_clientes import AceptarCondicion, ClienteCrear, CondicionCrear
 from app.schemas.schemas_compras import CompraCrear
 from app.schemas.schemas_productos import ProductoCrear
 from app.services import (
@@ -58,6 +58,15 @@ class SesionDemo(Session):
         self.flush()
 
 
+def _condicion_demo(alias: str, limite: str, desde: date, max_meses: int = 6) -> CondicionCrear:
+    return CondicionCrear.model_validate({
+        "moneda": "USD" if alias == "elena" else "PEN", "limite_credito": limite,
+        "tasa_compensatoria": {"tipo": "EFECTIVA", "tasa_pct": "3", "plazo_tasa": "MENSUAL"},
+        "tasa_moratoria": {"tipo": "NOMINAL", "tasa_pct": "12", "plazo_tasa": "ANUAL", "capitalizacion": "DIARIA"},
+        "max_meses": max_meses, "dia_corte": 20, "hora_corte": "18:00", "dia_pago": 26, "vigente_desde": desde,
+    })
+
+
 def _crear_demo(db: Session, tienda: Tienda, admin: Usuario) -> dict[str, list[int]]:
     actor = UsuarioActual(id_usuario=admin.id_usuario, username=admin.username, rol=RolCodigo.ADMIN_NEG,
                          tienda_id=tienda.id_tienda, id_cliente=None)
@@ -77,25 +86,19 @@ def _crear_demo(db: Session, tienda: Tienda, admin: Usuario) -> dict[str, list[i
     clientes = [servicio_clientes.crear(db, tienda_id, ClienteCrear.model_validate({
         "tipo_documento": "DNI", "numero_documento": f"990602{indice + 1:02}", "usuario": f"demo.{alias}",
         "nombres": nombres, "apellidos": apellidos, "password": CLAVE_DEMO,
-        "condicion": {
-            "moneda": "USD" if alias == "elena" else "PEN", "limite_credito": limite,
-            "tasa_compensatoria": {"tipo": "EFECTIVA", "tasa_pct": "3", "plazo_tasa": "MENSUAL"},
-            "tasa_moratoria": {"tipo": "NOMINAL", "tasa_pct": "12", "plazo_tasa": "ANUAL", "capitalizacion": "DIARIA"},
-            "max_meses": 6, "dia_corte": 20, "hora_corte": "18:00", "dia_pago": 26, "vigente_desde": INICIO_CONDICIONES,
-        },
+        "condicion": _condicion_demo(alias, limite, INICIO_CONDICIONES, max_meses=5 if alias == "diego" else 6),
     }), actor) for indice, (alias, nombres, apellidos, limite) in enumerate(CLIENTES)]
 
     usuarios = [db.get(Cliente, cliente.id_cliente).usuario_id for cliente in clientes]
-    for cliente, usuario, (alias, *_) in zip(clientes, usuarios, CLIENTES, strict=True):
-        if alias != "diego":
-            titular = UsuarioActual(
-                id_usuario=usuario, username=cliente.usuario, rol=RolCodigo.CLIENTE,
-                tienda_id=tienda_id, id_cliente=cliente.id_cliente,
-            )
-            servicio_clientes.aceptar_mis_condiciones(
-                db, titular, AceptarCondicion(id_condicion=cliente.condicion.id_condicion, acepta_condiciones=True, autoriza_datos=True),
-                momento=datetime.combine(INICIO_CONDICIONES, time(12), ZONA_LIMA),
-            )
+    for cliente, usuario in zip(clientes, usuarios, strict=True):
+        titular = UsuarioActual(
+            id_usuario=usuario, username=cliente.usuario, rol=RolCodigo.CLIENTE,
+            tienda_id=tienda_id, id_cliente=cliente.id_cliente,
+        )
+        servicio_clientes.aceptar_mis_condiciones(
+            db, titular, AceptarCondicion(id_condicion=cliente.condicion.id_condicion, acepta_condiciones=True, autoriza_datos=True),
+            momento=datetime.combine(INICIO_CONDICIONES, time(12), ZONA_LIMA),
+        )
     compras = [servicio_compras.registrar(db, tienda_id, CompraCrear(
         cliente_id=clientes[c].id_cliente, modalidad="CUOTAS" if cuotas else "FIN_DE_MES", num_cuotas=cuotas or None,
         items=[{"producto_id": productos[p].id_producto, "cantidad": cantidad}],
@@ -117,9 +120,15 @@ def _crear_demo(db: Session, tienda: Tienda, admin: Usuario) -> dict[str, list[i
             db, estado.id_estado_cuenta, admin.id_usuario, exigible.total_exigible, fecha, tienda_id,
         )
         cobros.append(pago.id_pago)
+
+    # Diego conserva su historial bajo el pacto anterior y tiene una condición vigente pendiente.
+    diego = next(c for c in clientes if c.usuario == "demo.diego")
+    vigente = servicio_clientes.cambiar_condicion(
+        db, tienda_id, diego.id_cliente, _condicion_demo("diego", str(diego.condicion.limite_credito), FECHA_DEMO), actor,
+    ).condicion
     return {
-        "usuarios": usuarios,
-        "clientes": ids_clientes, "condiciones": [c.condicion.id_condicion for c in clientes],
+        "usuarios": usuarios, "clientes": ids_clientes,
+        "condiciones": [c.condicion.id_condicion for c in clientes] + [vigente.id_condicion],
         "compras": [c.id_compra for c in compras], "estados": [e.id_estado_cuenta for e in estados], "pagos": cobros,
         "productos": [p.id_producto for p in productos], "marcas": [m.id_marca for m in marcas],
         "proveedores": [proveedor.id_proveedor],

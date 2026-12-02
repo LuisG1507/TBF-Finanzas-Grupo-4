@@ -42,6 +42,8 @@ Vite redirige `/api` a `http://127.0.0.1:8000` en desarrollo. Si la API usa otro
 
 En **Topes de interés**, el administrador del sistema consulta y registra los máximos del BCRP para cada moneda. Los datos iniciales cubren mayo a octubre de 2026 y noviembre de 2026 a abril de 2027. Al crear o cambiar condiciones, la API compara la tasa efectiva anual equivalente con el máximo de la fecha de inicio del crédito. El cliente puede revisar y aceptar su condición vigente desde **Mi cuenta**. [Serie BCRP en soles](https://estadisticas.bcrp.gob.pe/estadisticas/series/diarias/resultados/pd38032dd/html/) · [Serie BCRP en dólares](https://estadisticas.bcrp.gob.pe/estadisticas/series/diarias/resultados/PD38033DD)
 
+La bodega puede simular compras mientras espera la aceptación. Para registrar una compra nueva, el titular debe aceptar el acuerdo vigente. Las compras anteriores conservan el pacto original, la consulta y el cobro de esas deudas siguen disponibles y las compras con fecha pasada se calculan con las condiciones que regían en esa fecha.
+
 En **Nueva compra** se pueden indicar meses de gracia para una venta en cuotas. Primero van los meses de gracia total, con interés capitalizado y sin cobro. Después van los de gracia parcial, cuando se cobra solo el interés. Ambos cuentan dentro del número total de cuotas y debe quedar al menos una cuota de amortización. La gracia en días hasta el pago del ciclo se capitaliza primero. Al autorizar la compra se compara su importe original con el crédito disponible. Al registrarla, el saldo pendiente incluye la amortización programada, incluido el interés que se capitaliza durante la gracia total.
 
 ## 3. Demo de Bodega Don Rosendo
@@ -65,13 +67,13 @@ Para ensayar con la demo actual y conservar una demo anterior con operaciones pr
 ### Flujo para la exposición
 
 1. **Administrador del sistema.** Abre **Topes de interés**. Muestra los topes compensatorios anuales de **114.68 % en PEN** y **103.14 % en USD**, vigentes de noviembre de 2026 a abril de 2027.
-2. **Administrador de la bodega.** En **Clientes**, intenta pactar una tasa compensatoria efectiva anual de **500 %** para Diego Chávez. El servidor la rechaza y conserva sus condiciones. Luego, en **Nueva compra**, elige a Diego, fecha **15/11/2026 a las 10:00**, 12 paquetes de leche evaporada y **3 cuotas**, con **1 mes de gracia total y 1 de parcial**. La simulación debe mostrar **S/ 0.00**, **S/ 9.37** y **S/ 321.74**, con **TCEA 42.5771857 %**. Registra la compra en el entorno de ensayo.
+2. **Administrador de la bodega.** En **Clientes**, intenta pactar una tasa compensatoria efectiva anual de **500 %** para Diego Chávez. El servidor la rechaza y conserva sus condiciones. Luego, en **Nueva compra**, elige a Diego, fecha **15/11/2026 a las 10:00**, 12 paquetes de leche evaporada y **3 cuotas**, con **1 mes de gracia total y 1 de parcial**. La simulación debe mostrar **S/ 0.00**, **S/ 9.37** y **S/ 321.74**, con **TCEA 42.5771857 %**. Con la aceptación pendiente, **Registrar compra** queda deshabilitado. En otro perfil o una ventana privada, entra como `demo.diego` a **Mi cuenta → Revisar y aceptar**, marca las dos casillas y confirma. Vuelve a la sesión de la bodega, pulsa **Volver a simular** y registra la compra.
 3. **Cobranza.** En **Estados de cuenta**, abre el corte de setiembre de Rosa Montoya. La emisión se hace desde **Generar estados** cuando ya se cumplió el corte. En **Registrar pago**, elige a Rosa, ese corte y la fecha **28/11/2026**. Debes ver **62 días** de mora y **S/ 109.36** exigibles. Un pago de **S/ 109.35** se rechaza. Con **S/ 110.00**, se registra el pago completo y se devuelve **S/ 0.64**.
-4. **Cliente.** Entra como `demo.diego`. Abre **Mi cuenta**, comprueba los tipos de gracia en el cronograma y revisa las condiciones. Marca las dos casillas para guardar la aceptación. Como `demo.rosa`, comprueba que el corte de setiembre figura pagado.
+4. **Cliente.** En la sesión de `demo.diego`, abre **Mi cuenta**, comprueba los tipos de gracia en el cronograma y abre **Ver resumen** para mostrar la fecha de aceptación. Como `demo.rosa`, comprueba que el corte de setiembre figura pagado.
 
 ### Cómo mostrar pagos en meses distintos
 
-Este caso de ensayo muestra dos cuotas pagadas y una cuota futura. Usa una demo donde todavía no se hayan emitido los cortes de octubre y noviembre de Diego. El reloj y las reglas de cobro son los habituales.
+Este caso de ensayo muestra dos cuotas pagadas y una cuota futura. Usa una demo donde todavía no se hayan emitido los cortes de octubre y noviembre de Diego. Antes de registrar la compra, Diego debe haber aceptado su acuerdo vigente desde **Mi cuenta**.
 
 1. En **Nueva compra**, registra para **Diego Chávez** una compra fechada el **15/09/2026 a las 10:00**. Agrega **4 paquetes de leche evaporada** a **S/ 25.00** y elige **3 cuotas**, con **0 meses de gracia total y parcial**. El cronograma debe dar **S/ 35.74**, **S/ 35.74** y **S/ 35.73**.
 2. En **Estados de cuenta → Generar estados**, emite **octubre de 2026**. En **Registrar pago**, elige a Diego, pon **26/10/2026** como fecha de pago y registra **S/ 35.74**.

@@ -159,6 +159,8 @@ def _probar_cobro(api, admin, clave, cliente, producto):
     api.llamar("POST", "/compras", 409, token=admin, datos=base)
 
     fuera = _alta_cliente(api, admin, clave, "98000103")
+    ajeno = api.iniciar_sesion(fuera["usuario"], clave, "CLIENTE")
+    api.aceptar_credito(ajeno)
     anulable = api.llamar("POST", "/compras", 201, token=admin, datos=_datos_de_compra(fuera, producto, gracia_total=1))
     api.comprobar(not _emitir_del_cliente(api, admin, cliente, 9), "Setiembre no emite un estado para el período T")
     api.comprobar(not _emitir_del_cliente(api, admin, fuera, 9), "Tampoco emite para otra compra con gracia total")
@@ -173,7 +175,6 @@ def _probar_cobro(api, admin, clave, cliente, producto):
                       and posicion["proximo_vencimiento"] == "2026-10-26", "La gracia total no vence ni aparece como próximo pago o mora")
         tablero = api.llamar("GET", "/dashboard", token=admin)
         api.comprobar(not tablero["cuotas_del_mes"], "La gracia total no cuenta en las cuotas del mes del tablero")
-    ajeno = api.iniciar_sesion(fuera["usuario"], clave, "CLIENTE")
     api.comprobar(all(c["id_compra"] != compra["id_compra"] for c in api.llamar("GET", "/mi-cuenta/compras", token=ajeno)), "Aislamiento del cronograma del titular")
     parcial, = _emitir_del_cliente(api, admin, cliente, 10)
     api.comprobar(D(parcial["total_capital"]) == 0 and D(parcial["total_interes_comp"]) == D("9.37"), "El estado parcial cobra solo interés")
@@ -207,6 +208,7 @@ def _probar_cobro(api, admin, clave, cliente, producto):
 
 def _probar_parcial_sin_interes(api, admin, clave, producto):
     cliente = _alta_cliente(api, admin, clave, "98000104", efectiva="0")
+    api.aceptar_credito(api.iniciar_sesion(cliente["usuario"], clave, "CLIENTE"))
     compra = api.llamar("POST", "/compras", 201, token=admin, datos=_datos_de_compra(cliente, producto, num_cuotas=2, gracia_parcial=1))
     api.comprobar(compra["fecha_primer_pago"] == "2026-10-26" and compra["tcea_pct"] == "0.0000000", "P sin interés tiene flujo de cero")
     api.comprobar(not _emitir_del_cliente(api, admin, cliente, 9), "La gracia parcial de cero tampoco genera cobro")
@@ -253,6 +255,7 @@ def main():
             alta_tienda(api, sistema, "20880000109", "Tienda F", "bloque.f.negocio", clave)
             admin = api.iniciar_sesion("bloque.f.negocio", clave, "ADMIN_NEG")
             cliente = _alta_cliente(api, admin, clave, "98000102", limite="300")
+            api.aceptar_credito(api.iniciar_sesion(cliente["usuario"], clave, "CLIENTE"))
             unidad = api.llamar("GET", "/unidades-medida", token=admin)[0]
             producto = api.llamar("POST", "/productos", 201, token=admin, datos={
                 "codigo": "GRACIA300", "nombre": "Caso con gracia", "unidad_id": unidad["id_unidad"],
